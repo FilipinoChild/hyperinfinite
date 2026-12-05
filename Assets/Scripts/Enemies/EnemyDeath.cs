@@ -25,6 +25,7 @@ namespace HyperInfinite
         // The game's enemy colors that aren't in the Palette
         static readonly Color AcidGreen = new Color(0.36f, 0.90f, 0.10f), DarkAcid = new Color(0.16f, 0.45f, 0.05f);
         static readonly Color ShellOrange = new Color(1f, 0.42f, 0.10f), ShellGrey = new Color(0.62f, 0.58f, 0.56f);
+        static readonly Color TunnelerViolet = new Color(0.69f, 0.19f, 1f), TunnelerDark = new Color(0.36f, 0.06f, 0.66f);
 
         static readonly List<EnemyDeath> alive = new List<EnemyDeath>(64);
 
@@ -123,6 +124,7 @@ namespace HyperInfinite
         {
             if (GetComponent<SpitterAI>() || GetComponent<SpitterGlob>()) { color = AcidGreen; accent = DarkAcid; }
             else if (GetComponent<BigbackAI>()) { color = ShellOrange; accent = ShellGrey; }
+            else if (GetComponent<TunnelerAI>()) { color = TunnelerViolet; accent = TunnelerDark; }
             else { color = Palette.Red; accent = Palette.Navy; }
         }
 
