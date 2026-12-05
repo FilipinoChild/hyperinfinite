@@ -49,6 +49,7 @@ namespace HyperInfinite
         {
             if (!controls || !controls.PausePressed) return;
             if (startScreen && startScreen.IsShowing) return;   // the level hasn't started yet
+            if (LevelFlow.Leaving && !IsPaused) return;          // the level is being left, or its victory screen is up
             if (IsPaused) Resume();
             else Pause();
         }

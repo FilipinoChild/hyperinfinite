@@ -24,6 +24,8 @@ namespace HyperInfinite
         EggSwell, EggErupt, WebCaught, WebTorn,
         // Menus
         UiMove, UiSelect, PauseOpen, PauseClose,
+        // Between levels
+        BreachOpen, BreachHum, Descend, DropLand,
     }
 
     /// <summary>How one sound plays.</summary>
@@ -143,6 +145,11 @@ namespace HyperInfinite
             Set(Sound.UiSelect,        "ui_select",         0.50f, 0f,    2, 0.05f,  0f,    90,  true);
             Set(Sound.PauseOpen,       "ui_pause",          0.55f, 0f,    1, 0.10f,  0f,    90,  true);
             Set(Sound.PauseClose,      "ui_resume",         0.55f, 0f,    1, 0.10f,  0f,    90,  true);
+
+            Set(Sound.BreachOpen,      "breach_open",       1.00f, 0f,    1, 1f,     150f,  5);
+            Set(Sound.BreachHum,       "breach_hum",        0.60f, 0f,    1, 0f,     45f,   30);
+            Set(Sound.Descend,         "level_descend",     0.90f, 0f,    1, 1f,     0f,    5);
+            Set(Sound.DropLand,        "level_land",        0.85f, 0f,    1, 1f,     0f,    10);
         }
     }
 }
