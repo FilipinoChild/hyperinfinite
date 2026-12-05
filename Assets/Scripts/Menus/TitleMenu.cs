@@ -21,6 +21,8 @@ namespace HyperInfinite
     {
         [Tooltip("The exact name of the level's scene file.")]
         [SerializeField] string levelScene = "Aucturn_Arena";
+        [Tooltip("The exact name of the second level's scene file. HIVE CORE on the level select starts there.")]
+        [SerializeField] string hiveScene = "Hive_Core";
         [Tooltip("The PLAY and QUIT buttons.")]
         [SerializeField] GameObject mainMenu;
         [Tooltip("The level select panel.")]
@@ -166,6 +168,13 @@ namespace HyperInfinite
                 lastSelected = null;
             }
             else SceneManager.LoadScene(levelScene);
+        }
+
+        /// Starts at the second level, the Hive Core. No story plays: that belongs to the first.
+        public void StartHiveCore()
+        {
+            LevelStart.StartAtBoss = false;
+            SceneManager.LoadScene(hiveScene);
         }
 
         public void Quit()
