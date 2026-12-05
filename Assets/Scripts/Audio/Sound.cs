@@ -28,6 +28,8 @@ namespace HyperInfinite
         BreachOpen, BreachHum, Descend, DropLand,
         // Tunnelers
         TunnelerRumble, TunnelerTremor, TunnelerErupt, TunnelerBite, TunnelerDig,
+        // Spore vents
+        VentHiss, VentBurst, VentSeal, SporeChoke,
     }
 
     /// <summary>How one sound plays.</summary>
@@ -158,6 +160,11 @@ namespace HyperInfinite
             Set(Sound.TunnelerErupt,   "tunneler_erupt",    0.95f, 0.05f, 2, 0.05f,  60f,   8);
             Set(Sound.TunnelerBite,    "tunneler_bite",     0.60f, 0.08f, 2, 0.06f,  24f,   45);
             Set(Sound.TunnelerDig,     "tunneler_dig",      0.55f, 0.08f, 2, 0.10f,  30f,   70);
+
+            Set(Sound.VentHiss,        "vent_hiss",         0.55f, 0.06f, 2, 0.20f,  32f,   60);
+            Set(Sound.VentBurst,       "vent_burst",        0.75f, 0.06f, 2, 0.10f,  45f,   35);
+            Set(Sound.VentSeal,        "vent_seal",         0.60f, 0.06f, 2, 0.10f,  35f,   60);
+            Set(Sound.SporeChoke,      "spore_choke",       0.50f, 0.05f, 1, 0.50f,  0f,    40);
         }
     }
 }
