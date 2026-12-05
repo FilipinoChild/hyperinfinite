@@ -13,6 +13,11 @@ namespace HyperInfinite
     /// Every newcomer is put somewhere it can walk to from its spawn point in a straight line, on the NavMesh and
     /// inside the play area, so however many come, none ends up inside a wall or rock, on top of one, or outside
     /// the arena. Spitters fill rings around the spawn point, the side away from the player first.
+    ///
+    /// More Enemies takes any other kind of enemy: add a row with its prefab, the wave it joins from and how
+    /// many come, and it arrives with the packs, counted in the waves like the rest. Nothing else needs changing.
+    ///
+    /// Everything that arrives bursts up out of the ground in a puff of dust, so a wave is seen coming.
     public class ScuttlerSpawner : MonoBehaviour
     {
         [Header("What and where")]
@@ -60,6 +65,46 @@ namespace HyperInfinite
 
         int BigbackCount(int index) => bigbackPrefab && index + 1 >= bigbacksFromPack
             ? Mathf.Min(maxBigbacksPerPack, bigbacksPerPack + (index + 1 - bigbacksFromPack) / 2) : 0;
+
+        /// <summary>One more kind of enemy that joins the waves.</summary>
+        [System.Serializable]
+        public class Reinforcement
+        {
+            [Tooltip("The enemy's prefab. A row with none is skipped.")]
+            public GameObject prefab;
+            [Tooltip("It joins from this wave on (1 = the first).")]
+            [Min(1)] public int fromPack = 1;
+            [Tooltip("How many come in the first wave it joins.")]
+            [Min(0)] public int perPack = 1;
+            [Tooltip("One more comes for every this many waves after that. 0 never adds any.")]
+            [Min(0)] public int oneMoreEvery = 2;
+            [Tooltip("Never more than this many in one wave.")]
+            [Min(0)] public int maxPerPack = 3;
+
+            /// <summary>How many come with pack <paramref name="index"/>, counting from 0.</summary>
+            public int Count(int index)
+            {
+                if (!prefab || index + 1 < fromPack) return 0;
+                int more = oneMoreEvery > 0 ? (index + 1 - fromPack) / oneMoreEvery : 0;
+                return Mathf.Min(maxPerPack, perPack + more);
+            }
+        }
+
+        [Header("More enemies")]
+        [Tooltip("Any other kinds of enemy that join the waves. Add a row for each, with its prefab.")]
+        [SerializeField] Reinforcement[] reinforcements = new Reinforcement[0];
+
+        [Header("Arriving")]
+        [Tooltip("The color of the dust thrown up where an enemy arrives: the ground's own color.")]
+        [SerializeField] Color arrivalDust = new Color(0.62f, 0.3f, 0.22f);
+
+        int ReinforcementCount(int index)
+        {
+            int total = 0;
+            for (int i = 0; i < reinforcements.Length; i++)
+                if (reinforcements[i] != null) total += reinforcements[i].Count(index);
+            return total;
+        }
 
         [Header("Events")]
         [Tooltip("Sent with the pack number, starting at 1.")]
@@ -135,7 +180,7 @@ namespace HyperInfinite
             }
 
             // The next pack comes once the last is down to a few, and there's room for it under the cap.
-            int next = PackSize(packsSpawned) + BigbackCount(packsSpawned);
+            int next = PackSize(packsSpawned) + BigbackCount(packsSpawned) + ReinforcementCount(packsSpawned);
             bool room = alive.Count <= nextPackWhenLeft && (alive.Count == 0 || alive.Count + next <= maxAlive);
             if (!room)
             {
@@ -205,7 +250,10 @@ namespace HyperInfinite
                 GameObject scuttler = Instantiate(scuttlerPrefab, position, point.rotation);
                 alive.Add(scuttler);
                 lastPack.Add(scuttler);
+                Arrive(position, false);
             }
+            Arrive(firstAnchor, true);
+            if (second != first) Arrive(secondAnchor, true);
 
             // SPITTER: from a chosen pack on, Spitters hang back behind the pack's first spawn point
             int spitterCount = 0;
@@ -221,6 +269,7 @@ namespace HyperInfinite
                     GameObject spitter = Instantiate(spitterPrefab, placed[i], spitterPoint.rotation);
                     alive.Add(spitter);
                     lastPack.Add(spitter);   // a Spitter is part of its wave, for the HYPER safety net too
+                    Arrive(placed[i], false);
                 }
             }
 
@@ -257,6 +306,26 @@ namespace HyperInfinite
                 alive.Add(bigback);
                 lastPack.Add(bigback);
                 armoredSpawned++;
+                Arrive(position, true);
+            }
+
+            // MORE ENEMIES: every other kind, spread around the pack's spawn points, clear of what's already placed
+            int others = 0;
+            for (int r = 0; r < reinforcements.Length; r++)
+            {
+                Reinforcement kind = reinforcements[r];
+                int wanted = kind != null ? kind.Count(packsSpawned) : 0;
+                for (int i = 0; i < wanted; i++)
+                {
+                    Transform point = spawnPoints[(first + 1 + r + i) % count];
+                    if (!Separate(Anchor(point), others, out Vector3 position)) continue;
+                    GameObject enemy = Instantiate(kind.prefab, position, point.rotation);
+                    placed.Add(position);
+                    alive.Add(enemy);
+                    lastPack.Add(enemy);   // part of its wave, like the rest
+                    others++;
+                    Arrive(position, true);
+                }
             }
 
             packsSpawned++;
@@ -266,7 +335,37 @@ namespace HyperInfinite
             record.members.AddRange(lastPack);
             packs.Add(record);
             onPackSpawned.Invoke(packsSpawned);
-            Debug.Log("Pack " + packsSpawned + ": " + size + " Scuttlers, " + spitterCount + " Spitters, " + armoredSpawned + " Bigbacks");
+            Debug.Log("Pack " + packsSpawned + ": " + size + " Scuttlers, " + spitterCount + " Spitters, " + armoredSpawned + " Bigbacks, " + others + " others");
+        }
+
+        /// <summary>
+        /// Somewhere near <paramref name="anchor"/> that's walkable and a couple of meters clear of everything already
+        /// placed this pack: rings around the spawn point, from the inside out. Falls back to the spawn point itself.
+        /// </summary>
+        bool Separate(Vector3 anchor, int salt, out Vector3 position)
+        {
+            for (int ring = 1; ring <= 3; ring++)
+            {
+                for (int k = 0; k < 8; k++)
+                {
+                    float angle = (k + salt * 3) * Mathf.PI / 4f + ring * 0.4f;
+                    Vector3 wanted = anchor + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (clusterRadius + ring * 2f);
+                    if (Walkable(anchor, wanted, out position) && Clear(position, 2f)) return true;
+                }
+            }
+            return Walkable(anchor, anchor, out position);
+        }
+
+        /// <summary>
+        /// The puff where an enemy comes up out of the ground: a ring of dust and a flash, and for the big ones and
+        /// each spawn point, clods thrown up as well.
+        /// </summary>
+        void Arrive(Vector3 position, bool big)
+        {
+            PixelFx.Ring(position, big ? 1.8f : 1f, arrivalDust, big ? 14 : 8, 0.25f, big ? 0.2f : 0.14f);
+            if (!big) return;
+            PixelFx.Geyser(position, arrivalDust, Color.Lerp(arrivalDust, Color.black, 0.45f), 10, 6f, 0.6f, 0.2f);
+            PixelFx.Flash(position + Vector3.up * 0.7f, Palette.White, 0.7f, 0.05f);
         }
 
         /// <summary>The spawn point's place on the NavMesh, which every newcomer from it must be able to walk to.</summary>
