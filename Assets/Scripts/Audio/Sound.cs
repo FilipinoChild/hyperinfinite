@@ -24,6 +24,12 @@ namespace HyperInfinite
         EggSwell, EggErupt, WebCaught, WebTorn,
         // Menus
         UiMove, UiSelect, PauseOpen, PauseClose,
+        // Between levels
+        BreachOpen, BreachHum, Descend, DropLand,
+        // Tunnelers
+        TunnelerRumble, TunnelerTremor, TunnelerErupt, TunnelerBite, TunnelerDig,
+        // Spore vents
+        VentHiss, VentBurst, VentSeal, SporeChoke,
     }
 
     /// <summary>How one sound plays.</summary>
@@ -143,6 +149,22 @@ namespace HyperInfinite
             Set(Sound.UiSelect,        "ui_select",         0.50f, 0f,    2, 0.05f,  0f,    90,  true);
             Set(Sound.PauseOpen,       "ui_pause",          0.55f, 0f,    1, 0.10f,  0f,    90,  true);
             Set(Sound.PauseClose,      "ui_resume",         0.55f, 0f,    1, 0.10f,  0f,    90,  true);
+
+            Set(Sound.BreachOpen,      "breach_open",       1.00f, 0f,    1, 1f,     150f,  5);
+            Set(Sound.BreachHum,       "breach_hum",        0.60f, 0f,    1, 0f,     45f,   30);
+            Set(Sound.Descend,         "level_descend",     0.90f, 0f,    1, 1f,     0f,    5);
+            Set(Sound.DropLand,        "level_land",        0.85f, 0f,    1, 1f,     0f,    10);
+
+            Set(Sound.TunnelerRumble,  "tunneler_rumble",   0.60f, 0f,    3, 0f,     26f,   45);
+            Set(Sound.TunnelerTremor,  "tunneler_tremor",   0.85f, 0.04f, 2, 0.10f,  45f,   12);
+            Set(Sound.TunnelerErupt,   "tunneler_erupt",    0.95f, 0.05f, 2, 0.05f,  60f,   8);
+            Set(Sound.TunnelerBite,    "tunneler_bite",     0.60f, 0.08f, 2, 0.06f,  24f,   45);
+            Set(Sound.TunnelerDig,     "tunneler_dig",      0.55f, 0.08f, 2, 0.10f,  30f,   70);
+
+            Set(Sound.VentHiss,        "vent_hiss",         0.55f, 0.06f, 2, 0.20f,  32f,   60);
+            Set(Sound.VentBurst,       "vent_burst",        0.75f, 0.06f, 2, 0.10f,  45f,   35);
+            Set(Sound.VentSeal,        "vent_seal",         0.60f, 0.06f, 2, 0.10f,  35f,   60);
+            Set(Sound.SporeChoke,      "spore_choke",       0.50f, 0.05f, 1, 0.50f,  0f,    40);
         }
     }
 }

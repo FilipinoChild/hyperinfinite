@@ -12,6 +12,7 @@ namespace HyperInfinite
     ///  - it narrows the view while EnergyBlastShotgun.AimBlend rises and kicks up on its onRecoil event, and ShotgunMelee's;
     ///  - it drops to the ground and tips over when the player goes down, and gets back up on respawn;
     ///  - it jolts sideways when the player is hit;
+    ///  - it rattles with ScreenShake: eruptions underfoot, a boss going down;
     ///  - it bobs gently with each step while running, in time with the gun.
     /// </summary>
     [RequireComponent(typeof(Camera))]
@@ -94,7 +95,8 @@ namespace HyperInfinite
             float settle = Mathf.Pow(0.0008f, Time.deltaTime);   // the web prototype's settle: about half gone in 0.1 s
             recoil *= settle;
             jolt *= settle;
-            transform.localRotation = Quaternion.Euler(pitch - recoil, 0f, downTilt * Mathf.SmoothStep(0f, 1f, down) + jolt);
+            Vector2 shake = ScreenShake.Sample(transform.position, Time.deltaTime);
+            transform.localRotation = Quaternion.Euler(pitch - recoil + shake.x, shake.y, downTilt * Mathf.SmoothStep(0f, 1f, down) + jolt);
         }
 
         void LateUpdate()

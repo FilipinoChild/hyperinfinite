@@ -53,6 +53,18 @@ namespace HyperInfinite
         /// <summary>True until the player clicks to start.</summary>
         public bool IsShowing { get; private set; }
 
+        /// <summary>
+        /// Set before loading a level to skip its controls screen once: going down from one level into the next
+        /// shouldn't stop for it again. LevelFlow sets it.
+        /// </summary>
+        public static bool SkipNext;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            SkipNext = false;
+        }
+
         void Awake()
         {
             controls = GetComponent<PlayerControls>();
@@ -60,6 +72,11 @@ namespace HyperInfinite
 
         void Start()
         {
+            if (SkipNext)
+            {
+                SkipNext = false;
+                return;
+            }
             if (showOnStart) Show();
         }
 

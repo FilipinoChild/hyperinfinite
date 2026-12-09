@@ -1526,6 +1526,7 @@ GameObject:
   m_Component:
   - component: {fileID: 705333050}
   - component: {fileID: 705333051}
+  - component: {fileID: 2115295671848094422}
   m_Layer: 0
   m_Name: Level Start
   m_TagString: Untagged
@@ -1562,6 +1563,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HyperInfinite.LevelStart
   scuttlerSpawner: {fileID: 927568834}
   hiveMother: {fileID: 223185599}
+--- !u!114 &2115295671848094422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705333049}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7b649f38ac12f3bdf5aa335ac853eba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HyperInfinite.LevelFlow
+  levelNumber: LEVEL 1
+  levelName: THE SILK BARRENS
+  accent: {r: 0.19, g: 0.78, b: 1, a: 1}
+  dropInHeight: 0
+  music: 0
+  bossToWake: {fileID: 0}
+  endDelay: 3
+  nextScene: Hive_Core
+  breachPrompt: DROP INTO THE HIVE
+  victoryTitle: LEVEL CLEARED
+  victoryNote: THE SWARM IS BROKEN.
+  titleScene: Title
 --- !u!1 &722050324
 GameObject:
   m_ObjectHideFlags: 0

@@ -13,9 +13,11 @@ namespace HyperInfinite
     ///
     /// The music follows the game:
     ///  - The title theme on the title screen, and in the arena until the controls screen is closed.
-    ///  - The arena theme through the waves, with a sting as each wave arrives and when they're all cleared.
+    ///  - The level's theme through the waves (the arena's, or the hive's for a level whose LevelFlow asks for
+    ///    it), with a sting as each wave arrives and when they're all cleared.
     ///  - The boss theme once the Hive Mother is in the fight, starting with a sting of its own, and a fanfare
-    ///    when she's beaten, after which the title theme comes back, quietly.
+    ///    when she's beaten, after which the title theme comes back, quietly. A level that ends without a boss
+    ///    gets the same fanfare from LevelFlow, through Victory().
     ///  - Under HYPER, a second layer comes in over whichever theme is playing, in time with it: a racing
     ///    arpeggio and hats. It fades out when HYPER ends.
     ///  - Paused, the music drops and goes muffled; while you're down, more so.
@@ -28,7 +30,7 @@ namespace HyperInfinite
         const string MusicKey = "HyperInfinite.MusicVolume", SfxKey = "HyperInfinite.SoundVolume";
         const float FadeTime = 1.5f, LayerFadeTime = 0.35f;
 
-        enum Track { None, Title, Arena, Boss }
+        enum Track { None, Title, Arena, Boss, Hive }
 
         /// <summary>One theme: its main loop and its HYPER layer, playing in step, each with a muffling filter.</summary>
         class Deck
@@ -52,6 +54,7 @@ namespace HyperInfinite
         ScuttlerSpawner spawner;
         StartScreen startScreen;
         PauseMenu pauseMenu;
+        LevelFlow level;
         Health playerHealth;
         HyperPower hyper;
         int lastWave;
@@ -154,7 +157,7 @@ namespace HyperInfinite
         /// <summary>A new scene: forget the last one's state, give the Player its sounds, and see what's here.</summary>
         void Look(Scene scene)
         {
-            titleMenu = null; spawner = null; startScreen = null; pauseMenu = null; playerHealth = null; hyper = null;
+            titleMenu = null; spawner = null; startScreen = null; pauseMenu = null; level = null; playerHealth = null; hyper = null;
             lastWave = 0;
             clearPlayed = bossSeen = bossBeaten = false;
             clearAt = calmUntil = -1f;
@@ -172,6 +175,7 @@ namespace HyperInfinite
             if (!spawner) spawner = FindAnyObjectByType<ScuttlerSpawner>();
             if (!startScreen) startScreen = FindAnyObjectByType<StartScreen>();
             if (!pauseMenu) pauseMenu = FindAnyObjectByType<PauseMenu>();
+            if (!level) level = FindAnyObjectByType<LevelFlow>();
             if (!playerHealth)
             {
                 var controls = FindAnyObjectByType<PlayerControls>();
@@ -231,7 +235,7 @@ namespace HyperInfinite
             Boss boss = Boss.Current;
             if (boss && boss.Health && !boss.Health.IsDead) return Track.Boss;
             if (startScreen && startScreen.IsShowing) return Track.Title;
-            if (playerHealth) return Track.Arena;
+            if (playerHealth) return level && level.Music == LevelMusic.Hive ? Track.Hive : Track.Arena;
             return Track.None;
         }
 
@@ -262,12 +266,22 @@ namespace HyperInfinite
                 clearAt = -1f;
                 PlaySting("sting_clear");
             }
-            if (bossSeen && !bossHere && !bossBeaten)
-            {
-                bossBeaten = true;
-                float length = PlaySting("sting_victory");
-                calmUntil = now + Mathf.Max(0f, length - 1f);
-            }
+            if (bossSeen && !bossHere && !bossBeaten) Fanfare(now);
+        }
+
+        /// <summary>The level is won: the fanfare plays alone, then the title theme comes back, quietly.</summary>
+        public static void Victory()
+        {
+            if (instance) instance.Fanfare(Time.unscaledTime);
+        }
+
+        void Fanfare(float now)
+        {
+            if (bossBeaten) return;
+            bossBeaten = true;
+            clearAt = -1f;
+            float length = PlaySting("sting_victory");
+            calmUntil = now + Mathf.Max(0f, length - 1f);
         }
 
         float PlaySting(string file)
@@ -325,6 +339,7 @@ namespace HyperInfinite
                 case Track.Title: return "music_title";
                 case Track.Arena: return "music_arena";
                 case Track.Boss: return "music_boss";
+                case Track.Hive: return "music_hive";
                 default: return "";
             }
         }

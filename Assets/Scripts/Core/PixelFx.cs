@@ -15,7 +15,7 @@ namespace HyperInfinite
     /// </summary>
     public class PixelFx : MonoBehaviour
     {
-        const int Capacity = 1024;   // enough for a heavy bash through a crowd, with everything else still going
+        const int Capacity = 2048;   // enough for a heavy bash through a crowd, with spore clouds and everything else still going
         const byte KindChunk = 0, KindFlat = 1, KindBolt = 2;
 
         struct Particle
@@ -126,6 +126,59 @@ namespace HyperInfinite
                 float angle = heading + Mathf.Lerp(-half, half, count > 1 ? (i + offset * 0.5f) / count : 0.5f);
                 var outward = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
                 fx.Spawn(KindFlat, center + outward * 0.4f, outward * ((radius - 0.4f) / life), color, size, life, 0f);
+            }
+        }
+
+        /// <summary>
+        /// Chunks thrown straight up out of the ground at <paramref name="point"/> and falling back: something
+        /// bursting up through the floor. <paramref name="spread"/> is how far they lean off straight up, 0 to 1.
+        /// </summary>
+        public static void Geyser(Vector3 point, Color color, Color accent, int count, float speed = 9f, float life = 0.7f, float size = 0.18f, float spread = 0.45f)
+        {
+            PixelFx fx = Get();
+            if (!fx) return;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 lean = Random.insideUnitCircle * spread;
+                var direction = new Vector3(lean.x, 1f, lean.y).normalized;
+                Vector2 foot = Random.insideUnitCircle * 0.5f;
+                fx.Spawn(KindChunk, point + new Vector3(foot.x, 0.05f, foot.y), direction * (speed * Random.Range(0.45f, 1f)), i % 3 == 2 ? accent : color,
+                         size * Random.Range(0.55f, 1f), life * Random.Range(0.6f, 1f), 20f);
+            }
+        }
+
+        /// <summary>
+        /// A ring of flat squares closing in across the ground, from <paramref name="radius"/> to the middle: a
+        /// warning of where something is about to land or come up.
+        /// </summary>
+        public static void Converge(Vector3 center, float radius, Color color, int count = 20, float life = 0.4f, float size = 0.2f)
+        {
+            PixelFx fx = Get();
+            if (!fx || count <= 0 || life <= 0f) return;
+            center.y += 0.05f;   // just clear of the floor
+            float offset = Random.value;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = (i + offset) / count * Mathf.PI * 2f;
+                var direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                fx.Spawn(KindFlat, center + direction * radius, direction * (-(radius - 0.3f) / life), color, size, life, 0f);
+            }
+        }
+
+        /// <summary>
+        /// Squares hanging in the air inside a low dome <paramref name="radius"/> across, drifting slowly up and
+        /// apart: a puff of spores or dust. Call it again while the cloud lasts to keep it thick.
+        /// </summary>
+        public static void Cloud(Vector3 center, float radius, Color color, Color accent, int count, float life = 2.5f, float size = 0.3f, float height = 0.55f)
+        {
+            PixelFx fx = Get();
+            if (!fx) return;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 offset = Random.insideUnitSphere * radius;
+                offset.y = Mathf.Abs(offset.y) * height;
+                Vector3 drift = new Vector3(offset.x, 0f, offset.z).normalized * Random.Range(0.05f, 0.35f) + Vector3.up * Random.Range(0.05f, 0.3f);
+                fx.Spawn(KindChunk, center + offset, drift, i % 3 == 2 ? accent : color, size * Random.Range(0.5f, 1f), life * Random.Range(0.6f, 1f), 0f);
             }
         }
 
