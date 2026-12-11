@@ -61,6 +61,8 @@ namespace HyperInfinite
         /// <summary>Seconds until Respawn will work; 0 when it does, or when you're not down.</summary>
         public float ReadyIn => IsDown ? Mathf.Max(0f, downAt + respawnDelay - Time.unscaledTime) : 0f;
         public bool CanRespawn => IsDown && ReadyIn <= 0f;
+        /// <summary>Advice based on the last hit that downed John; frozen before the attacker disappears.</summary>
+        public string LastDeathTip { get; private set; } = "Keep moving, use your dash, and watch for attack warnings.";
         /// <summary>1 the moment you respawn, falling to 0 as the protection runs out.</summary>
         public float Protection01 => protection > 0f ? Mathf.Clamp01((protectedUntil - Time.time) / protection) : 0f;
 
@@ -133,6 +135,7 @@ namespace HyperInfinite
 
         void GoDown()
         {
+            LastDeathTip = DeathTips.From(health.LastDamage);
             downAt = Time.unscaledTime;
             if (controls) controls.Block(this);   // the dead don't walk or shoot, and the cursor is free for the death screen
             onDown.Invoke();

@@ -19,7 +19,7 @@ namespace HyperInfinite
         readonly GameObject root, words;
         readonly Image tint;
         readonly Button button;
-        readonly Text hint;
+        readonly Text hint, tipText;
         int shownStep = -1;
         bool shownReady;
 
@@ -44,6 +44,17 @@ namespace HyperInfinite
             button = UiKit.NewButton("Respawn Button", content, new Vector2(0f, -36f), new Vector2(360f, 78f), "RESPAWN", Palette.Cyan, onRespawn);
             hint = UiKit.Label("Hint", content, middle, middle, new Vector2(0f, -108f), new Vector2(1200f, 30f), "", 16,
                                TextAnchor.MiddleCenter, Palette.Dim);
+
+            // A compact death tip below the Respawn button. The panel, font and border use the same
+            // UiKit as every other HUD element; no existing death-screen controls need moving.
+            RectTransform tipPanel = UiKit.Panel("Death Tip Box", content, middle, middle,
+                                                 new Vector2(0f, -202f), new Vector2(1060f, 106f));
+            UiKit.Label("TIP:", tipPanel, middle, middle, new Vector2(0f, 29f),
+                        new Vector2(1000f, 32f), "TIP:", 24, TextAnchor.MiddleCenter, Palette.Amber);
+            tipText = UiKit.Label("Death Tip", tipPanel, middle, middle, new Vector2(0f, -16f),
+                                  new Vector2(1010f, 64f), "", 22, TextAnchor.MiddleCenter, Palette.White);
+            tipText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            tipText.verticalOverflow = VerticalWrapMode.Truncate;
             root.SetActive(false);
         }
 
@@ -55,6 +66,7 @@ namespace HyperInfinite
             shownReady = false;
             button.interactable = false;
             hint.text = "THRUSTERS CHARGING...";
+            tipText.text = respawn.LastDeathTip;
         }
 
         public void Hide()
