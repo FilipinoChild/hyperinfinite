@@ -11,8 +11,9 @@ namespace HyperInfinite
     /// spawn points. From a chosen pack on, Spitters come along and hang back behind the Scuttlers.
     ///
     /// Every newcomer is put somewhere it can walk to from its spawn point in a straight line, on the NavMesh and
-    /// inside the play area, so however many come, none ends up inside a wall or rock, on top of one, or outside
-    /// the arena. Spitters fill rings around the spawn point, the side away from the player first.
+    /// inside the play area (EnemyPlacement), so however many come, none ends up inside a wall or rock, on top of one,
+    /// or outside the arena. A spawn point with no such ground near it is left out, with a warning. Spitters fill
+    /// rings around the spawn point, the side away from the player first.
     ///
     /// More Enemies takes any other kind of enemy: add a row with its prefab, the wave it joins from and how
     /// many come, and it arrives with the packs, counted in the waves like the rest. Nothing else needs changing.
@@ -126,13 +127,13 @@ namespace HyperInfinite
         readonly List<GameObject> alive = new List<GameObject>();   // every enemy this spawner sent that's still alive
         readonly List<GameObject> lastPack = new List<GameObject>(24);   // the pack just sent, Spitters included
         readonly List<Vector3> placed = new List<Vector3>(32);   // where this pack's Spitters will stand
+        readonly List<int> usable = new List<int>(8);   // the spawn points with ground to come up on
+        Vector3[] anchors;                                 // each one's place on the NavMesh
         int packsSpawned;
         float timer;
         bool cleared, waiting;
         Transform player;
 
-        const float WallInset = 1f;      // newcomers stand at least this far inside the play area's walls
-        const float MaxStep = 1.5f;      // nor higher or lower than their spawn point by more than this
         const int SpitterRings = 6;      // rings tried around the spawn point before the rest share it
 
         // Read-only, for the HUD's wave counter.
@@ -222,22 +223,23 @@ namespace HyperInfinite
 
         void SpawnPack()
         {
-            if (!scuttlerPrefab || spawnPoints.Length == 0)
+            if (!scuttlerPrefab || !FindAnchors())
             {
-                Debug.LogWarning("ScuttlerSpawner needs a Scuttler prefab and at least one spawn point.", this);
+                Debug.LogWarning("ScuttlerSpawner needs a Scuttler prefab and at least one spawn point on the NavMesh, inside the play area.", this);
                 enabled = false;
                 return;
             }
 
-            int count = spawnPoints.Length;
-            int first = Random.Range(0, count);
+            int count = usable.Count;
+            int firstSlot = Random.Range(0, count);
+            int first = usable[firstSlot];
             lastPack.Clear();
             int size = PackSize(packsSpawned);
             // A big pack splits: every other Scuttler comes from a second, different spawn point.
-            int second = splitAbove > 0 && size > splitAbove && count > 1 ? (first + Random.Range(1, count)) % count : first;
+            int second = splitAbove > 0 && size > splitAbove && count > 1 ? usable[(firstSlot + Random.Range(1, count)) % count] : first;
 
-            Vector3 firstAnchor = Anchor(spawnPoints[first]);
-            Vector3 secondAnchor = second == first ? firstAnchor : Anchor(spawnPoints[second]);
+            Vector3 firstAnchor = anchors[first];
+            Vector3 secondAnchor = anchors[second];
             for (int i = 0; i < size; i++)
             {
                 bool even = i % 2 == 0;
@@ -245,7 +247,7 @@ namespace HyperInfinite
                 Vector3 anchor = even ? firstAnchor : secondAnchor;
                 // Scatter each Scuttler a little around the spawn point, on ground it can walk to from there
                 Vector2 offset = Random.insideUnitCircle * clusterRadius;
-                Vector3 position = Walkable(anchor, anchor + new Vector3(offset.x, 0f, offset.y), out Vector3 spot) ? spot : anchor;
+                Vector3 position = EnemyPlacement.Walkable(anchor, anchor + new Vector3(offset.x, 0f, offset.y), out Vector3 spot) ? spot : anchor;
 
                 GameObject scuttler = Instantiate(scuttlerPrefab, position, point.rotation);
                 alive.Add(scuttler);
@@ -280,9 +282,9 @@ namespace HyperInfinite
             if (spitterCount == 0) placed.Clear();
             for (int i = 0; i < bigbacks; i++)
             {
-                int pointIndex = (first + i) % count;
+                int pointIndex = usable[(firstSlot + i) % count];
                 Transform point = spawnPoints[pointIndex];
-                Vector3 anchor = Anchor(point);
+                Vector3 anchor = anchors[pointIndex];
                 Vector3 position = anchor;
                 bool found = false;
                 for (int ring = 1; ring <= 3 && !found; ring++)
@@ -291,7 +293,7 @@ namespace HyperInfinite
                     {
                         float angle = (k + i * 3) * Mathf.PI / 4f;
                         Vector3 wanted = anchor + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (clusterRadius + ring * 2f);
-                        if (Walkable(anchor, wanted, out Vector3 spot) && Clear(spot, 2f))
+                        if (EnemyPlacement.Walkable(anchor, wanted, out Vector3 spot) && Clear(spot, 2f))
                         {
                             position = spot;
                             found = true;
@@ -300,7 +302,7 @@ namespace HyperInfinite
                     }
                 }
                 // If no separated spot exists, fall back to the anchor only if it is valid.
-                if (!found && !Walkable(anchor, anchor, out position)) continue;
+                if (!found && !EnemyPlacement.Walkable(anchor, anchor, out position)) continue;
                 GameObject bigback = Instantiate(bigbackPrefab, position, point.rotation);
                 placed.Add(position);
                 alive.Add(bigback);
@@ -317,8 +319,9 @@ namespace HyperInfinite
                 int wanted = kind != null ? kind.Count(packsSpawned) : 0;
                 for (int i = 0; i < wanted; i++)
                 {
-                    Transform point = spawnPoints[(first + 1 + r + i) % count];
-                    if (!Separate(Anchor(point), others, out Vector3 position)) continue;
+                    int pointIndex = usable[(firstSlot + 1 + r + i) % count];
+                    Transform point = spawnPoints[pointIndex];
+                    if (!Separate(anchors[pointIndex], others, out Vector3 position)) continue;
                     GameObject enemy = Instantiate(kind.prefab, position, point.rotation);
                     placed.Add(position);
                     alive.Add(enemy);
@@ -350,10 +353,10 @@ namespace HyperInfinite
                 {
                     float angle = (k + salt * 3) * Mathf.PI / 4f + ring * 0.4f;
                     Vector3 wanted = anchor + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (clusterRadius + ring * 2f);
-                    if (Walkable(anchor, wanted, out position) && Clear(position, 2f)) return true;
+                    if (EnemyPlacement.Walkable(anchor, wanted, out position) && Clear(position, 2f)) return true;
                 }
             }
-            return Walkable(anchor, anchor, out position);
+            return EnemyPlacement.Walkable(anchor, anchor, out position);
         }
 
         /// <summary>
@@ -368,27 +371,23 @@ namespace HyperInfinite
             PixelFx.Flash(position + Vector3.up * 0.7f, Palette.White, 0.7f, 0.05f);
         }
 
-        /// <summary>The spawn point's place on the NavMesh, which every newcomer from it must be able to walk to.</summary>
-        static Vector3 Anchor(Transform point)
-        {
-            return NavMesh.SamplePosition(point.position, out NavMeshHit hit, 3f, NavMesh.AllAreas) ? hit.position : point.position;
-        }
-
         /// <summary>
-        /// True if something can stand near <paramref name="wanted"/>, and where: on the NavMesh, inside the play area,
-        /// about as high as <paramref name="anchor"/>, and with a straight walk to it from there that crosses no
-        /// wall, rock or drop. A spot past a wall, inside a rock or on top of one fails.
+        /// Each spawn point's place on the NavMesh, which every newcomer from it must be able to walk to, worked out
+        /// once (the NavMesh is built as the level loads and doesn't change). A spawn point with none near it, or
+        /// outside the play area, is left out with a warning, rather than putting enemies where they can't move.
+        /// False if none is left.
         /// </summary>
-        static bool Walkable(Vector3 anchor, Vector3 wanted, out Vector3 spot)
+        bool FindAnchors()
         {
-            spot = anchor;
-            if (!NavMesh.SamplePosition(wanted, out NavMeshHit hit, 1f, NavMesh.AllAreas)) return false;
-            if (Mathf.Abs(hit.position.y - anchor.y) > MaxStep) return false;
-            PlayArea area = PlayArea.Current;
-            if (area && !area.Contains(hit.position, -WallInset)) return false;
-            if (NavMesh.Raycast(anchor, hit.position, out _, NavMesh.AllAreas)) return false;
-            spot = hit.position;
-            return true;
+            if (anchors != null) return usable.Count > 0;
+            anchors = new Vector3[spawnPoints.Length];
+            for (int i = 0; i < spawnPoints.Length; i++)
+            {
+                if (!spawnPoints[i]) continue;
+                if (EnemyPlacement.Ground(spawnPoints[i].position, out anchors[i])) usable.Add(i);
+                else Debug.LogWarning("ScuttlerSpawner: " + spawnPoints[i].name + " has no NavMesh within 3 m inside the play area, so nothing comes from it.", spawnPoints[i]);
+            }
+            return usable.Count > 0;
         }
 
         /// <summary>
@@ -427,7 +426,7 @@ namespace HyperInfinite
                         if ((Mathf.Abs(turn) <= Mathf.PI * 0.5f) != (pass == 0)) continue;
                         float angle = back + turn + (ring % 2) * Mathf.PI / slots;   // every other ring staggered
                         Vector3 wanted = anchor + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-                        if (Walkable(anchor, wanted, out Vector3 spot) && Clear(spot, apart)) placed.Add(spot);
+                        if (EnemyPlacement.Walkable(anchor, wanted, out Vector3 spot) && Clear(spot, apart)) placed.Add(spot);
                     }
                 }
             }

@@ -256,14 +256,13 @@ namespace HyperInfinite
             summoned.RemoveAll(s => s == null);   // a destroyed Scuttler counts as null
             int count = Mathf.Min(summonCount + (enraged ? enragedExtraSummons : 0), maxSummoned - summoned.Count);
             if (count > 0) Sfx.At(Sound.HiveSummon, transform.position + Vector3.up * 1.2f);   // she calls her brood
+            if (count <= 0 || !EnemyPlacement.Ground(transform.position, out Vector3 ground)) return;
             for (int i = 0; i < count; i++)
             {
-                // Space them evenly in a circle around her
-                float angle = 360f * i / count;
-                Vector3 offset = Quaternion.Euler(0f, angle, 0f) * Vector3.forward * summonRadius;
-                Vector3 position = transform.position + offset;
-                if (NavMesh.SamplePosition(position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
-                    summoned.Add(Instantiate(scuttlerPrefab, hit.position, Quaternion.identity));
+                // Spaced evenly in a circle around her, each on ground it can walk to from her: never on top of a
+                // rock it couldn't climb down from, or behind a wall
+                if (EnemyPlacement.Around(ground, summonRadius, 360f * i / count, out Vector3 spot))
+                    summoned.Add(Instantiate(scuttlerPrefab, spot, Quaternion.identity));
             }
         }
 
