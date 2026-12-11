@@ -13,7 +13,8 @@ namespace HyperInfinite
     /// back everything nearby that can be shoved, pops any hatchlings in reach, and leaves you a few
     /// seconds of protection to get clear. The HUD shows the shield while it lasts.
     ///
-    /// It also catches falls out of the level, putting you back on the last solid ground you stood on.
+    /// It also catches falls out of the level, putting you back on the last solid ground you stood on, and
+    /// perching: staying where no enemy can reach you (PlayArea says where that is) puts you back too.
     ///
     /// Put it on the Player, next to Health. PlayerHud draws the death screen and calls Respawn.
     /// </summary>
@@ -47,8 +48,10 @@ namespace HyperInfinite
         PlayerMotor motor;
         PlayerControls controls;
         EnergyBlastShotgun shotgun;
+        CharacterController body;
         Vector3 safePosition;
-        float safeYaw, safeTimer, lastY, perchedFor;
+        float safeYaw, safeTimer, lastY;
+        float standingFor, upFor;   // since you last stood within reach: seconds standing out of it, and over it in all
         float downAt, protectedUntil = -1f;
 
         /// <summary>True from going down until respawning.</summary>
@@ -65,6 +68,7 @@ namespace HyperInfinite
         {
             health = GetComponent<Health>();
             motor = GetComponent<PlayerMotor>();
+            body = GetComponent<CharacterController>();
             controls = GetComponent<PlayerControls>();
             shotgun = GetComponentInChildren<EnergyBlastShotgun>();
             safePosition = transform.position;
@@ -92,8 +96,8 @@ namespace HyperInfinite
                 BackToSolidGround();
                 return;
             }
-            bool high = area && area.IsHigh(feet);
-            if (Perched(high, feet.y, area))
+            bool outOfReach = area && area.OutOfReach(feet);
+            if (Perched(area, feet, outOfReach))
             {
                 // Out of every enemy's reach for too long: back down to where you last stood, in one move.
                 PixelFx.Burst(feet + Vector3.up * 0.2f, Palette.Steel, Palette.Dim, 10, 3f, 0.35f, 0.08f);
@@ -101,8 +105,8 @@ namespace HyperInfinite
                 PixelFx.Ring(safePosition + Vector3.up * 0.05f, 1.2f, Palette.Cyan, 16, 0.3f, 0.14f);
                 return;
             }
-            // Remember where you last stood, a few times a second; only ever inside the arena, and never up high.
-            if (!motor || !motor.IsGrounded || health.IsDead || high) return;
+            // Remember where you last stood, a few times a second; only ever inside the arena, and within reach.
+            if (!motor || !motor.IsGrounded || health.IsDead || outOfReach) return;
             safeTimer -= Time.deltaTime;
             if (safeTimer > 0f) return;
             safeTimer = 0.25f;
@@ -174,27 +178,58 @@ namespace HyperInfinite
         }
 
         /// <summary>
-        /// True once you've rested higher than anything can reach for the play area's grace time: on the ground up
-        /// there, or not moving up or down at all, which catches being wedged on a spire tip or in a crack between
-        /// steep faces, where the controller holds you without calling it ground. A jump or an air dash resets it.
+        /// True once you've been out of every enemy's reach for too long since you last stood within it. Two clocks run
+        /// while what's under you is out of reach (where you stand, or where you'd come down if you're in the air):
+        /// one for standing there, or not moving up or down at all, which catches being wedged on a spire tip or in a
+        /// crack between steep faces, where the controller holds you without calling it ground; and one for all of it,
+        /// hops and air dashes included. Neither starts over when you jump: only standing where an enemy can reach
+        /// you does. In the air over ground an enemy can reach, they wait.
         /// </summary>
-        bool Perched(bool high, float y, PlayArea area)
+        bool Perched(PlayArea area, Vector3 feet, bool outOfReach)
         {
-            bool still = Mathf.Abs(y - lastY) < 0.3f * Time.deltaTime;   // under 0.3 m/s up or down, whatever the frame rate
-            lastY = y;
-            if (!high || !motor || health.IsDead || motor.IsDashing)
+            float dt = Time.deltaTime;
+            bool still = Mathf.Abs(feet.y - lastY) < 0.3f * dt;   // under 0.3 m/s up or down, whatever the frame rate
+            lastY = feet.y;
+            if (!area || !motor || health.IsDead || (motor.IsGrounded && !outOfReach))
             {
-                perchedFor = 0f;
+                standingFor = upFor = 0f;
                 return false;
             }
-            perchedFor = motor.IsGrounded || still ? perchedFor + Time.deltaTime : 0f;
-            if (perchedFor < area.PerchGrace) return false;
-            perchedFor = 0f;
+            // Standing, or held still (wedged), it's the spot you're on; otherwise where you'd come down.
+            bool resting = motor.IsGrounded || still;
+            bool over = resting ? outOfReach : LandsOutOfReach(area, feet);
+            if (!over) return false;
+            upFor += dt;
+            if (resting) standingFor += dt;
+            if (standingFor < area.PerchGrace && upFor < area.PerchLimit) return false;
+            standingFor = upFor = 0f;
             return true;
+        }
+
+        static readonly RaycastHit[] below = new RaycastHit[8];
+
+        /// <summary>In the air: true if the ground you'd come down on is out of reach. Nothing under you counts as within it.</summary>
+        bool LandsOutOfReach(PlayArea area, Vector3 feet)
+        {
+            float radius = body ? body.radius * 0.9f : 0.35f;
+            Vector3 from = feet + Vector3.up * (radius + 0.1f);
+            int count = Physics.SphereCastNonAlloc(from, radius, Vector3.down, below, 60f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
+            Vector3 point = Vector3.zero;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = below[i];
+                below[i] = default;   // don't hold on to it
+                if (hit.distance <= 0f || hit.distance >= nearest || hit.collider.transform.IsChildOf(transform)) continue;
+                nearest = hit.distance;
+                point = hit.point;
+            }
+            return !float.IsPositiveInfinity(nearest) && area.OutOfReach(point);
         }
 
         void BackToSolidGround()
         {
+            standingFor = upFor = 0f;
             if (motor) motor.Teleport(safePosition + Vector3.up * 0.1f, safeYaw);
             else transform.position = safePosition;
         }
