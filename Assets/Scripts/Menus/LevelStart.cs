@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace HyperInfinite
 {
-    /// Sits in the level. If the player chose "Boss Fight" on the title screen,
-    /// it skips the Scuttler waves and wakes the Hive Mother right away.
+    /// Sits in the level. If the player picked a boss on the level select (HIVE MOTHER or CORE WARDEN),
+    /// it skips the waves and wakes that level's boss right away.
     public class LevelStart : MonoBehaviour
     {
         // "static" means this value belongs to the class, not to any one object,
@@ -11,6 +11,7 @@ namespace HyperInfinite
         public static bool StartAtBoss;
 
         [SerializeField] GameObject scuttlerSpawner;
+        [Tooltip("The level's boss, switched off in the scene: the Hive Mother in level 1, the Core Warden in level 2.")]
         [SerializeField] GameObject hiveMother;
 
         void Awake()

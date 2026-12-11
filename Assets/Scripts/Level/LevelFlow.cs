@@ -178,7 +178,7 @@ namespace HyperInfinite
         {
             float now = Time.unscaledTime;
             TickFade(now);
-            if (loading != null)
+            if (!string.IsNullOrEmpty(loading))
             {
                 if (fadeAt < 0f) Load();   // black now: go
                 return;
@@ -276,7 +276,7 @@ namespace HyperInfinite
         /// <summary>The player has walked into the way down: fade to black, then load the next level.</summary>
         void Descend()
         {
-            if (loading != null) return;
+            if (!string.IsNullOrEmpty(loading)) return;
             Leaving = true;
             if (playerHealth) playerHealth.Protect(30f);   // nothing can end the run during the fade
             prompt.SetActive(false);

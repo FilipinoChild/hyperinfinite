@@ -118,15 +118,15 @@ namespace HyperInfinite
             dim.color = DimColor;
             dim.raycastTarget = true;   // clicks beside the buttons don't reach the game
 
-            RectTransform panel = UiKit.Panel("Panel", cover, middle, middle, Vector2.zero, new Vector2(480f, 822f));
-            UiKit.Label("Title", panel, middle, middle, new Vector2(0f, 345f), new Vector2(420f, 72f), "PAUSED", 48, TextAnchor.MiddleCenter, Palette.Cyan);
+            RectTransform panel = UiKit.Panel("Panel", cover, middle, middle, Vector2.zero, new Vector2(480f, 912f));
+            UiKit.Label("Title", panel, middle, middle, new Vector2(0f, 390f), new Vector2(420f, 72f), "PAUSED", 48, TextAnchor.MiddleCenter, Palette.Cyan);
             var size = new Vector2(360f, 72f);
-            resumeButton = UiKit.NewButton("Resume", panel, new Vector2(0f, 246f), size, "RESUME", Palette.Cyan, Resume);
-            Button mainMenu = UiKit.NewButton("Main Menu", panel, new Vector2(0f, 156f), size, "MAIN MENU", Palette.Cyan, GoToMainMenu);
-            OptionsSliders.Build(panel, new Vector2(0f, 66f), size, 90f, Palette.Cyan);   // music, sound, sensitivity and max FPS
-            UiKit.NewButton("Quit Game", panel, new Vector2(0f, -294f), size, "QUIT GAME", Palette.Red, QuitGame);
+            resumeButton = UiKit.NewButton("Resume", panel, new Vector2(0f, 291f), size, "RESUME", Palette.Cyan, Resume);
+            Button mainMenu = UiKit.NewButton("Main Menu", panel, new Vector2(0f, 201f), size, "MAIN MENU", Palette.Cyan, GoToMainMenu);
+            OptionsSliders.Build(panel, new Vector2(0f, 111f), size, 90f, Palette.Cyan);   // music, sound, sensitivity, max FPS and gun color
+            UiKit.NewButton("Quit Game", panel, new Vector2(0f, -339f), size, "QUIT GAME", Palette.Red, QuitGame);
             mainMenu.gameObject.SetActive(Application.CanStreamedLevelBeLoaded(titleScene));   // only if the build has it
-            UiKit.Label("Hint", panel, middle, middle, new Vector2(0f, -372f), new Vector2(420f, 30f), "ESC TO RESUME", 16, TextAnchor.MiddleCenter, Palette.Dim);
+            UiKit.Label("Hint", panel, middle, middle, new Vector2(0f, -417f), new Vector2(420f, 30f), "ESC TO RESUME", 16, TextAnchor.MiddleCenter, Palette.Dim);
             menu.SetActive(false);
         }
     }

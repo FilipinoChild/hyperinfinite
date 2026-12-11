@@ -190,6 +190,60 @@ namespace HyperInfinite
         }
 
         /// <summary>
+        /// A square picture tile with a small caption under it, centered on <paramref name="position"/> in its parent:
+        /// the level select's buttons. Like a button, its border turns <paramref name="accent"/> and its marker shows
+        /// while it's selected, and pointing at it selects it. With no picture, the square shows a dim question mark.
+        /// </summary>
+        public static Button NewTile(string name, Transform parent, Vector2 position, float side, string caption, Sprite picture,
+                                     Color accent, UnityAction onClick, string subtitle = null)
+        {
+            bool twoLines = !string.IsNullOrEmpty(subtitle);
+            float CaptionHeight = (twoLines ? 17f : 9f) * Pixel;
+            const float Inset = 3f * Pixel;
+            var size = new Vector2(side, side + CaptionHeight);
+            var top = new Vector2(0.5f, 1f);
+            var bottom = new Vector2(0.5f, 0f);
+
+            Image plate = Box(name, parent, Middle, Middle, position, size, ButtonPlate);
+            plate.raycastTarget = true;
+            Image border = Border(plate.transform, Color.white);
+
+            // The picture's window: a dark square, with the picture kept to its own shape inside it
+            float window = side - 2f * Inset;
+            Image back = Box("Window", plate.transform, top, top, new Vector2(0f, -Inset), new Vector2(window, window), Palette.Ink);
+            if (picture)
+            {
+                Image image = Picture("Picture", back.transform, Middle, Middle, Vector2.zero, new Vector2(window - 2f * Pixel, window - 2f * Pixel), picture, Color.white);
+                image.preserveAspect = true;
+            }
+            else Label("Missing", back.transform, Middle, Middle, Vector2.zero, new Vector2(window, window), "?", 64, TextAnchor.MiddleCenter, Palette.Dim);
+            Border(back.transform, accent * 0.6f);
+
+            // The name, and under it (if there is one) a smaller line in the tile's color
+            float nameY = twoLines ? 8f * Pixel : 0f;
+            float nameHeight = 9f * Pixel;
+            Image marker = Picture("Marker", plate.transform, new Vector2(0f, 0f), new Vector2(0f, 0.5f), new Vector2(4f * Pixel, nameY + nameHeight * 0.5f),
+                                   new Vector2(5f, 7f) * Pixel, PixelArt.Chevron, accent);
+            Text label = Label("Caption", plate.transform, bottom, bottom, new Vector2(0f, nameY), new Vector2(side, nameHeight), caption, 22, TextAnchor.MiddleCenter, Palette.Dim);
+            if (twoLines)
+                Label("Subtitle", plate.transform, bottom, bottom, new Vector2(0f, 2f * Pixel), new Vector2(side, 6f * Pixel), subtitle, 14, TextAnchor.MiddleCenter, accent * 0.85f);
+
+            var button = plate.gameObject.AddComponent<Button>();
+            button.targetGraphic = border;
+            ColorBlock colors = button.colors;
+            colors.normalColor = ButtonEdge;
+            colors.highlightedColor = accent;
+            colors.selectedColor = accent;
+            colors.pressedColor = Color.white;
+            colors.disabledColor = new Color(ButtonEdge.r, ButtonEdge.g, ButtonEdge.b, 0.5f);
+            colors.fadeDuration = 0f;   // snaps, like the rest of the art
+            button.colors = colors;
+            button.onClick.AddListener(onClick);
+            plate.gameObject.AddComponent<MenuButton>().SetUp(marker, label, Palette.Dim, Palette.White);
+            return button;
+        }
+
+        /// <summary>
         /// A slider in the menus' style, centered on <paramref name="position"/> in its parent: the same dark
         /// plate and border as a button, with its name on the left, its value on the right and a chunky track
         /// underneath. Drag it, click anywhere along it, or select it and press left and right. It moves in whole

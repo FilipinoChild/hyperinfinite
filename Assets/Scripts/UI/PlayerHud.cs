@@ -95,6 +95,7 @@ namespace HyperInfinite
         // Top middle.
         BossBar bossBar;
         HyperHud hyperHud;
+        InfiniteHud infiniteHud;
 
         void Awake()
         {
@@ -171,6 +172,7 @@ namespace HyperInfinite
             bossBar = new BossBar(root);
             var hyper = GetComponent<HyperPower>();
             if (hyper) hyperHud = new HyperHud(root, hyper);
+            infiniteHud = new InfiniteHud(root, hyper);
             BuildCrosshair(root);
             BuildHeatGauge(root);
             if (respawn) deathScreen = new DeathScreen(root, respawn, Respawn);   // last, so it covers everything else
@@ -304,6 +306,7 @@ namespace HyperInfinite
             UpdateWaveCounter(dt);
             bossBar.Tick(dt);
             hyperHud?.Tick(dt);
+            infiniteHud?.Tick(dt);
             UpdateMeters(dt);
         }
 

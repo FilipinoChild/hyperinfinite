@@ -30,6 +30,7 @@ namespace HyperInfinite
         public static event System.Action<Health> AnyDied;
 
         BigbackAI bigback;
+        IDamageGate gate;   // a shield or weak spot next to this Health, if there is one
         float current;
         float immuneUntil = -1f;
 
@@ -44,11 +45,13 @@ namespace HyperInfinite
         {
             current = maxHealth;
             bigback = GetComponent<BigbackAI>();
+            gate = GetComponent<IDamageGate>();
         }
 
         public void TakeDamage(DamageInfo damage)
         {
             if (IsDead || damage.Amount <= 0f || Time.time < immuneUntil) return;
+            if (gate != null && !gate.Allow(ref damage)) return;   // blocked by a shield
             if (bigback && !bigback.AllowsDamage(damage))
             {
                 bigback.ArmorFeedback(damage.Point);

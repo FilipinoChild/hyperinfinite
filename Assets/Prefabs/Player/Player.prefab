@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 852707479481789666}
   - component: {fileID: 8413217687961011015}
   - component: {fileID: 6656788790226235120}
+  - component: {fileID: 7310000000000000001}
   m_Layer: 0
   m_Name: Shadow Body
   m_TagString: Untagged
@@ -782,3 +783,18 @@ MonoBehaviour:
   onCollected:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &7310000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 456903974889516881}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b83613f6a474b6cba42ebb20912d018, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HyperInfinite.BlobShadow
+  size: 1
+  darkness: 0.45
+  fadeHeight: 8

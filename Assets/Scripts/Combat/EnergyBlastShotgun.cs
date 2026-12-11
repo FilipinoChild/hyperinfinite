@@ -96,6 +96,14 @@ namespace HyperInfinite
         [SerializeField, ColorUsage(false, true)] Color hotGlow = new Color(2.6f, 0.75f, 0.15f);
         [Tooltip("Redlined.")]
         [SerializeField, ColorUsage(false, true)] Color overheatGlow = new Color(3.5f, 0.25f, 0.08f);
+        [Tooltip("INFINITE is on: the cells pulse gold.")]
+        [SerializeField, ColorUsage(false, true)] Color infiniteGlow = new Color(2.6f, 1.8f, 0.15f);
+        [Tooltip("With GUN COLOR set to RED: the cells when charged and cool (orange), and when hot (deep red).")]
+        [SerializeField, ColorUsage(false, true)] Color redChargedGlow = new Color(2.8f, 1.1f, 0.15f);
+        [SerializeField, ColorUsage(false, true)] Color redHotGlow = new Color(3f, 0.3f, 0.06f);
+
+        /// <summary>The color of the bolts the gun fires, for the gun's color setting (gold during INFINITE).</summary>
+        public Color BoltColor => NoRedline ? Palette.Yellow : GameOptions.RedGun ? new Color(1f, 0.42f, 0.1f) : Palette.Cyan;
 
         [Header("Effects")]
         [Tooltip("How brightly the muzzle light flashes on each blast.")]
@@ -150,6 +158,10 @@ namespace HyperInfinite
         public float Heat01 => heat / 100f;
         /// <summary>Heat right now, 0 to 100.</summary>
         public float Heat => heat;
+        /// <summary>While true, heat stops just short of 100, so the gun can't redline. Heat still builds, so bashes and vents keep their power. Set by INFINITE.</summary>
+        public bool NoRedline { get; set; }
+        /// <summary>Multiplies how fast the lever cycles. The INFINITE power-up raises it for rapid fire.</summary>
+        public float FireRateMultiplier { get; set; } = 1f;
         /// <summary>How much of the heat came from blasts that hit an enemy, 0 to 1 of a full gauge. Only this part heals when vented.</summary>
         public float HitHeat01 => hitHeat / 100f;
         /// <summary>What venting now would heal: something only while redlined and not yet venting.</summary>
@@ -161,7 +173,7 @@ namespace HyperInfinite
         /// <summary>When getting hurt last cut a vent's healing short.</summary>
         public float LastHealCutTime { get; private set; } = -100f;
         /// <summary>True when the next blast would redline the gun, so the heat gauge can flash a warning.</summary>
-        public bool AboutToRedline => !IsRedlined && !venting && heat + heatPerShot >= 100f;
+        public bool AboutToRedline => !NoRedline && !IsRedlined && !venting && heat + heatPerShot >= 100f;
         public bool IsAiming { get; private set; }
         /// <summary>0 at the hip, 1 fully aimed.</summary>
         public float AimBlend { get; private set; }
@@ -330,10 +342,10 @@ namespace HyperInfinite
 
         void Fire()
         {
-            cycleTimer = cycleTime;
+            cycleTimer = cycleTime / Mathf.Max(0.1f, FireRateMultiplier);   // faster cycling during INFINITE
             Kick = 1f;
             flash = flashIntensity;
-            float added = Mathf.Min(100f, heat + heatPerShot) - heat;
+            float added = Mathf.Min(NoRedline ? 99f : 100f, heat + heatPerShot) - heat;
             heat += added;
             bool redlinedNow = heat >= 100f;   // the blast that redlines still goes off
 
@@ -368,7 +380,7 @@ namespace HyperInfinite
                     }
                     else PixelFx.Sparks(hit.point, hit.normal, Palette.PaleCyan, 2, 6f, 0.22f);
                 }
-                PixelFx.Bolt(NextEmitter().position, end, Palette.Cyan, 0.06f, 0.11f);
+                PixelFx.Bolt(NextEmitter().position, end, BoltColor, 0.06f, 0.11f);   // gold during INFINITE, red or cyan for the gun's color
             }
 
             // One hit per target with all its bolts added up, so a target sees the whole blast at once.
@@ -458,10 +470,12 @@ namespace HyperInfinite
             else
             {
                 float h = Heat01;
-                glow = Color.Lerp(chargedGlow, hotGlow, h * h);   // stays cyan until it's properly warm
+                bool red = GameOptions.RedGun;
+                glow = Color.Lerp(red ? redChargedGlow : chargedGlow, red ? redHotGlow : hotGlow, h * h);   // stays cool-colored until it's properly warm
                 float charge = cycleTimer > 0f && cycleTime > 0f ? 1f - cycleTimer / cycleTime : 1f;
                 glow *= Mathf.Lerp(0.25f, 1f, charge);
             }
+            if (NoRedline) glow = infiniteGlow * (0.75f + 0.25f * Mathf.Sin(Time.time * 12f));   // INFINITE: the cells pulse gold
             GlowColor = glow;
         }
 

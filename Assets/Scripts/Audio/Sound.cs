@@ -30,6 +30,8 @@ namespace HyperInfinite
         TunnelerRumble, TunnelerTremor, TunnelerErupt, TunnelerBite, TunnelerDig,
         // Spore vents
         VentHiss, VentBurst, VentSeal, SporeChoke,
+        // Acid rain
+        RainGather, AcidRain,
     }
 
     /// <summary>How one sound plays.</summary>
@@ -165,6 +167,9 @@ namespace HyperInfinite
             Set(Sound.VentBurst,       "vent_burst",        0.75f, 0.06f, 2, 0.10f,  45f,   35);
             Set(Sound.VentSeal,        "vent_seal",         0.60f, 0.06f, 2, 0.10f,  35f,   60);
             Set(Sound.SporeChoke,      "spore_choke",       0.50f, 0.05f, 1, 0.50f,  0f,    40);
+
+            Set(Sound.RainGather,      "rain_gather",       0.65f, 0.04f, 1, 0.50f,  45f,   40);
+            Set(Sound.AcidRain,        "acid_rain",         0.45f, 0f,    1, 0.20f,  30f,   50);
         }
     }
 }

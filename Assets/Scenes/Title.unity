@@ -1817,6 +1817,10 @@ MonoBehaviour:
   levelScene: Aucturn_Arena
   mainMenu: {fileID: 1348494938}
   levelSelect: {fileID: 917344545}
+  level1Picture: {fileID: 21300000, guid: e16702f648244e4c92203927e376719d, type: 3}
+  hiveMotherPicture: {fileID: 21300000, guid: 51caf2a6d244d2943b80b2565d1967fe, type: 3}
+  level2Picture: {fileID: 21300000, guid: 68b4b7a0dcab473e86e45128de3a710f, type: 3}
+  coreWardenPicture: {fileID: 21300000, guid: 6c962b5e806149ca9de80e763f4da036, type: 3}
 --- !u!4 &1848164967
 Transform:
   m_ObjectHideFlags: 0

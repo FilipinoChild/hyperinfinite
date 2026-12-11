@@ -268,7 +268,6 @@ GameObject:
   - component: {fileID: 3873897769239089763}
   - component: {fileID: 6433827646341088479}
   - component: {fileID: 987299900388119795}
-  - component: {fileID: 7928330042337409579}
   m_Layer: 0
   m_Name: Scuttler
   m_TagString: Untagged
@@ -314,6 +313,9 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   onRevived:
+    m_PersistentCalls:
+      m_Calls: []
+  onHealed:
     m_PersistentCalls:
       m_Calls: []
 --- !u!114 &7770887018396177004
@@ -388,20 +390,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HyperInfinite.PowerUpDropper
   pickupPrefab: {fileID: 5278391260968593620, guid: 69c4259f31bd57b47a19e9b9b79bb253, type: 3}
-  dropChance: 0.15
---- !u!114 &7928330042337409579
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9152386093921851600}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 59a3d1f019aca6d46b82f726b76a92d1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::HyperInfinite.Burnable
-  burnDuration: 3
-  burnDamagePerTick: 4
-  tickInterval: 0.5
-  spreadRadius: 4
+  dropChance: 1

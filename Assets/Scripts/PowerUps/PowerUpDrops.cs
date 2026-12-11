@@ -22,6 +22,10 @@ namespace HyperInfinite
     {
         [Tooltip("The Hyper Core prefab.")]
         [SerializeField] HyperCore hyperCore;
+        [Tooltip("The Infinite Core prefab. Every wave also drops one of these, on a kill in the first half of the pack.")]
+        [SerializeField] InfiniteCore infiniteCore;
+        [Tooltip("Kills that aren't part of a wave: an Infinite Core comes every this many.")]
+        [SerializeField, Min(1)] int infiniteAfter = 12;
         [Tooltip("A heavy bash that kills at least this many at once earns a core.")]
         [SerializeField, Min(1)] int multiKill = 5;
         [Tooltip("Kills that aren't part of a wave, such as the Hive Mother's summons: a core comes every this many.")]
@@ -36,6 +40,8 @@ namespace HyperInfinite
             public readonly List<GameObject> members = new List<GameObject>(24);
             public int wave, dead, half, dropOn;
             public bool covered;   // a core has dropped since it arrived, or HYPER was on when its turn came
+            public int infiniteOn;          // which kill drops its INFINITE core, counted from 1: one in its first half
+            public bool infiniteCovered;    // its INFINITE core has had its turn
         }
 
         readonly List<Pack> packs = new List<Pack>(8);
@@ -46,9 +52,12 @@ namespace HyperInfinite
         ScuttlerSpawner spawner;
         HyperCore waiting;
         int sinceLast;
+        InfiniteCore waitingInfinite;
+        int sinceLastInfinite;
 
         bool HyperOn => hyper && hyper.IsActive;
         bool CanDrop => hyperCore && !waiting && !HyperOn;
+        bool CanDropInfinite => infiniteCore && !waitingInfinite && !InfiniteBuff.IsActive;
 
         void Start()
         {
@@ -86,6 +95,8 @@ namespace HyperInfinite
             pack.covered = false;
             pack.half = (sent.Count + 1) / 2;
             pack.dropOn = Random.Range(pack.half, sent.Count + 1);   // counted from 1: a kill from halfway to the last
+            pack.infiniteCovered = false;
+            pack.infiniteOn = Random.Range(1, pack.half + 1);       // INFINITE comes earlier: a kill from the first to halfway
             packs.Add(pack);
         }
 
@@ -99,6 +110,12 @@ namespace HyperInfinite
                 return;
             }
             pack.dead++;
+            if (!pack.infiniteCovered && pack.dead >= pack.infiniteOn)
+            {
+                // This pack's INFINITE core. If INFINITE is on, or one already waits, the player has one, which counts.
+                pack.infiniteCovered = true;
+                if (CanDropInfinite) DropInfinite(died.transform.position);
+            }
             if (!pack.covered && pack.dead >= pack.dropOn)
             {
                 // This pack's core: dropped now if it can be. If HYPER is on, or a core is already waiting, the
@@ -116,6 +133,11 @@ namespace HyperInfinite
         /// <summary>A kill from outside the waves, such as one of the Hive Mother's summons.</summary>
         void Loose(Health died)
         {
+            if (CanDropInfinite)
+            {
+                sinceLastInfinite++;
+                if (sinceLastInfinite >= infiniteAfter) DropInfinite(died.transform.position);
+            }
             if (!CanDrop) return;
             sinceLast++;
             if (sinceLast >= guaranteedAfter) Drop(died.transform.position);
@@ -148,6 +170,16 @@ namespace HyperInfinite
             // A wave that's into its second half has had its core. One that has only just arrived hasn't: it still gets its own.
             for (int p = 0; p < packs.Count; p++)
                 if (packs[p].dead >= packs[p].half) packs[p].covered = true;
+            onCoreDropped.Invoke();
+        }
+
+        /// <summary>Drops an INFINITE core, a step to the side so it never lands inside a HYPER core dropped on the same kill.</summary>
+        void DropInfinite(Vector3 where)
+        {
+            where += new Vector3(1.2f, 0f, 0f);
+            if (NavMesh.SamplePosition(where, out NavMeshHit hit, 3f, NavMesh.AllAreas)) where = hit.position;
+            waitingInfinite = Instantiate(infiniteCore, where, Quaternion.identity);
+            sinceLastInfinite = 0;
             onCoreDropped.Invoke();
         }
 

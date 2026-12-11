@@ -35,6 +35,7 @@ namespace HyperInfinite
         bool defeated;
         float age, defeatedFor, trail, lastFraction, seenHit, flashUntil, jolt;
         int shownValue = int.MinValue;
+        string shownStatus;
         Vector2 shownPosition = new Vector2(float.NaN, float.NaN);
 
         public BossBar(Transform canvas)
@@ -106,7 +107,7 @@ namespace HyperInfinite
             float filling = Mathf.Clamp01((age - SlideTime) / FillTime);
             float shown = Mathf.Min(fraction, filling);
             UiKit.SetFill(fill, shown, BarWidth);
-            fill.color = Time.time < flashUntil ? Palette.White : Palette.Red;
+            fill.color = Time.time < flashUntil ? Palette.White : !gone && boss.Shielded ? BroodSac.Turquoise : Palette.Red;   // turquoise while shielded
             if (shown >= trail || filling < 1f) trail = shown;
             else if (Time.time - seenHit >= TrailDelay) trail = Mathf.MoveTowards(trail, shown, dt * 0.8f);
             UiKit.SetFill(trailFill, trail, BarWidth);
@@ -118,8 +119,24 @@ namespace HyperInfinite
                 SetValue(-1, "DEFEATED");
                 value.color = defeatedFor < 1f && blink ? Palette.White : Palette.Cyan;
             }
+            else if (filling >= 1f && !gone && !string.IsNullOrEmpty(boss.Status))
+            {
+                // A word in place of the numbers: what the boss is doing
+                if (boss.Status != shownStatus)
+                {
+                    shownStatus = boss.Status;
+                    shownValue = int.MinValue;
+                    value.text = shownStatus;
+                }
+                value.color = boss.Shielded ? BroodSac.Turquoise : blink ? Palette.Yellow : Palette.White;
+            }
             else
             {
+                if (shownStatus != null)
+                {
+                    shownStatus = null;
+                    value.color = Palette.Dim;
+                }
                 int max = Mathf.CeilToInt(health.Max);
                 int now = filling < 1f ? Mathf.CeilToInt(shown * health.Max) : Mathf.CeilToInt(health.Current);   // counts up as it fills
                 if (now != shownValue) SetValue(now, now + " / " + max);
@@ -136,6 +153,7 @@ namespace HyperInfinite
             seenHit = health.LastDamageTime;   // hits from before it showed up don't count
             flashUntil = -1f;
             shownValue = int.MinValue;
+            shownStatus = null;
             title.text = next.DisplayName;
             value.color = Palette.Dim;
             SetPosition(0f, PanelHeight + Margin);   // starts above the screen
