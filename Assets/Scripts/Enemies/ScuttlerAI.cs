@@ -126,7 +126,7 @@ namespace HyperInfinite
                 return;
             }
 
-            if (repathTimer <= 0f)
+            if (repathTimer <= 0f && agent.isOnNavMesh)
             {
                 repathTimer = repathInterval;
                 agent.SetDestination(PickDestination());
@@ -216,7 +216,7 @@ namespace HyperInfinite
             Vector3 side = Vector3.Cross(Vector3.up, away) * Random.Range(-1f, 1f);
             Vector3 target = transform.position + (away + side).normalized * scatterDistance;
 
-            if (NavMesh.SamplePosition(target, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+            if (agent.isOnNavMesh && NavMesh.SamplePosition(target, out NavMeshHit hit, 2f, NavMesh.AllAreas))
                 agent.SetDestination(hit.position);
         }
 

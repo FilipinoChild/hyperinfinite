@@ -77,8 +77,7 @@ namespace HyperInfinite
             for (int i = 0; i < doomed.Count; i++)
             {
                 EnemyDeath enemy = doomed[i];
-                if (enemy && !enemy.health.IsDead)
-                    enemy.health.TakeDamage(new DamageInfo { Amount = enemy.health.Max * 100f, Kind = DamageKind.Generic, Point = enemy.transform.position });
+                if (enemy && !enemy.health.IsDead) enemy.health.Kill();   // armor and shields don't save it: a Bigback's would
                 if (gap > 0f) yield return new WaitForSeconds(gap);
             }
         }

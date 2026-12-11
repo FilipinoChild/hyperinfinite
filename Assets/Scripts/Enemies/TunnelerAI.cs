@@ -85,6 +85,7 @@ namespace HyperInfinite
         const float RiseTime = 0.22f;        // seconds it takes to burst all the way out
         const float ChurnEvery = 0.07f;      // seconds between clods thrown up along its path
         const float RepathEvery = 0.25f;
+        const float MaxBurrowTime = 12f;     // never longer than this underground, where it can't be hit, while you're up
 
         // The player, found once and shared by every Tunneler
         static PlayerControls sharedPlayer;
@@ -206,6 +207,7 @@ namespace HyperInfinite
 
             bool playerUp = !playerLife || !playerLife.IsDead;
             if (playerUp && burrowedFor >= minBurrowTime && FlatDistance(transform.position, player.position) <= strikeRange) StartTremor();
+            else if (playerUp && burrowedFor >= MaxBurrowTime) StartTremor();   // it can't get under you: it comes up under you anyway
         }
 
         /// <summary>
