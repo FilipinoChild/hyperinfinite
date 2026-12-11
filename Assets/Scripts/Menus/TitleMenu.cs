@@ -20,7 +20,7 @@ namespace HyperInfinite
     /// built here in code; the pictures are set on this component (Level Select Pictures). The old buttons in the
     /// Level Select object are switched off.
     ///
-    /// OPTIONS opens a panel with the same five sliders the pause menu has: MUSIC, SOUND,
+    /// OPTIONS opens a panel with the same six sliders the pause menu has: MUSIC, SOUND, AMBIENCE,
     /// SENSITIVITY, MAX FPS and GUN COLOR (see OptionsSliders), and BACK. It's built here in code from UiKit's parts,
     /// over the menu's corner of the picture. Esc, or B on a gamepad, also goes back.
     public class TitleMenu : MonoBehaviour
@@ -52,7 +52,7 @@ namespace HyperInfinite
         static readonly Color OptionsPlate = new Color(0.055f, 0.031f, 0.067f, 1f);
         static readonly Color OptionsEdge = new Color(0.36f, 0.33f, 0.4f);
         const float OptionsTop = 0.515f;      // where the panel's top sits, as a share of the screen's height: just over PLAY
-        const float OptionsHeight = 616f;
+        const float OptionsHeight = 616f;   // as tall as fits under the logo on a 16:9 screen
         const float TileSide = 216f;
         static readonly Vector2 TilesSize = new Vector2(1240f, 620f);
 
@@ -123,7 +123,7 @@ namespace HyperInfinite
         }
 
         /// Makes the options panel: a solid plate where the menu's buttons sit, wide enough to cover the
-        /// PLAY and QUIT painted into the picture, with the four sliders and BACK. Its top is pinned
+        /// PLAY and QUIT painted into the picture, with the sliders and BACK. Its top is pinned
         /// just above the PLAY button's place, so it lines up with the picture at any screen shape.
         void BuildOptions()
         {
@@ -142,9 +142,9 @@ namespace HyperInfinite
             plate.raycastTarget = true;
             UiKit.Border(panel, OptionsEdge);
 
-            UiKit.Label("Title", panel, middle, middle, new Vector2(0f, 262f), new Vector2(480f, 48f), "OPTIONS", 32, TextAnchor.MiddleCenter, Palette.Cyan);
-            sliders = OptionsSliders.Build(panel, new Vector2(0f, 184f), size, 86f, Palette.Cyan);
-            UiKit.NewButton("Back", panel, new Vector2(0f, -246f), size, "BACK", Palette.Cyan, ShowMainMenu);
+            UiKit.Label("Title", panel, middle, middle, new Vector2(0f, 282f), new Vector2(480f, 36f), "OPTIONS", 32, TextAnchor.MiddleCenter, Palette.Cyan);
+            sliders = OptionsSliders.Build(panel, new Vector2(0f, 220f), size, 80f, Palette.Cyan);
+            UiKit.NewButton("Back", panel, new Vector2(0f, -260f), size, "BACK", Palette.Cyan, ShowMainMenu);
             options.SetActive(false);
         }
 

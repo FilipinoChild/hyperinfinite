@@ -4,7 +4,8 @@ using UnityEngine.SceneManagement;
 namespace HyperInfinite
 {
     /// <summary>
-    /// The game's sound: sets up the sound effects (Sfx), plays the music, and keeps both volumes.
+    /// The game's sound: sets up the sound effects (Sfx) and each level's ambience (Ambience), plays the music, and
+    /// keeps both volumes.
     ///
     /// It makes itself when the game starts and lasts across scenes, so no scene needs anything added for it,
     /// and the title music carries on into the arena until the first wave. In each scene it finds the Player
@@ -15,22 +16,24 @@ namespace HyperInfinite
     ///  - The title theme on the title screen, and in the arena until the controls screen is closed.
     ///  - The level's theme through the waves (the arena's, or the hive's for a level whose LevelFlow asks for
     ///    it), with a sting as each wave arrives and when they're all cleared.
-    ///  - The boss theme once the Hive Mother is in the fight, starting with a sting of its own, and a fanfare
-    ///    when she's beaten, after which the title theme comes back, quietly. A level that ends without a boss
-    ///    gets the same fanfare from LevelFlow, through Victory().
+    ///  - The level's boss theme once its boss is in the fight (the Hive Mother's in the arena, the Core Warden's in
+    ///    the hive), starting with a sting of its own, and a fanfare when the boss is beaten, after which the title
+    ///    theme comes back, quietly. A level that ends without a boss gets the same fanfare from LevelFlow, through
+    ///    Victory().
     ///  - Under HYPER, a second layer comes in over whichever theme is playing, in time with it: a racing
     ///    arpeggio and hats. It fades out when HYPER ends.
     ///  - Paused, the music drops and goes muffled; while you're down, more so.
     /// Each theme loops seamlessly and streams from disk, so it costs little memory. Changing theme crossfades.
     ///
-    /// Music and sound volumes are kept between sessions; the pause menu changes them.
+    /// Music, sound and ambience volumes are kept between sessions; the pause menu and the title screen's options
+    /// change them.
     /// </summary>
     public class GameAudio : MonoBehaviour
     {
-        const string MusicKey = "HyperInfinite.MusicVolume", SfxKey = "HyperInfinite.SoundVolume";
+        const string MusicKey = "HyperInfinite.MusicVolume", SfxKey = "HyperInfinite.SoundVolume", AmbienceKey = "HyperInfinite.AmbienceVolume";
         const float FadeTime = 1.5f, LayerFadeTime = 0.35f;
 
-        enum Track { None, Title, Arena, Boss, Hive }
+        enum Track { None, Title, Arena, Boss, Hive, Warden }
 
         /// <summary>One theme: its main loop and its HYPER layer, playing in step, each with a muffling filter.</summary>
         class Deck
@@ -42,7 +45,7 @@ namespace HyperInfinite
         }
 
         static GameAudio instance;
-        static float musicVolume = -1f, sfxVolume = -1f;
+        static float musicVolume = -1f, sfxVolume = -1f, ambienceVolume = -1f;
 
         readonly Deck[] decks = new Deck[2];
         AudioSource sting;
@@ -92,6 +95,24 @@ namespace HyperInfinite
             }
         }
 
+        /// <summary>
+        /// Ambience volume, 0 to 1, kept between sessions: each level's bed and the sounds around you (Ambience),
+        /// apart from the sound effects, so the fight can be loud and the place quiet, or the other way round.
+        /// </summary>
+        public static float AmbienceVolume
+        {
+            get
+            {
+                if (ambienceVolume < 0f) ambienceVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(AmbienceKey, 1f));
+                return ambienceVolume;
+            }
+            set
+            {
+                ambienceVolume = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(AmbienceKey, ambienceVolume);
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -105,7 +126,7 @@ namespace HyperInfinite
         static void ResetStatics()
         {
             instance = null;
-            musicVolume = sfxVolume = -1f;   // read again from what was saved
+            musicVolume = sfxVolume = ambienceVolume = -1f;   // read again from what was saved
         }
 
         void Awake()
@@ -113,6 +134,9 @@ namespace HyperInfinite
             var effects = new GameObject("Sound Effects");
             effects.transform.SetParent(transform, false);
             effects.AddComponent<Sfx>();
+            var ambience = new GameObject("Ambience");
+            ambience.transform.SetParent(transform, false);
+            ambience.AddComponent<Ambience>();
 
             for (int i = 0; i < 2; i++)
             {
@@ -232,10 +256,11 @@ namespace HyperInfinite
             if (now < calmUntil) return Track.None;   // the fanfare plays alone
             if (bossBeaten) return Track.Title;
             if (titleMenu) return Track.Title;
+            bool hive = level && level.Music == LevelMusic.Hive;
             Boss boss = Boss.Current;
-            if (boss && boss.Health && !boss.Health.IsDead) return Track.Boss;
+            if (boss && boss.Health && !boss.Health.IsDead) return hive ? Track.Warden : Track.Boss;
             if (startScreen && startScreen.IsShowing) return Track.Title;
-            if (playerHealth) return level && level.Music == LevelMusic.Hive ? Track.Hive : Track.Arena;
+            if (playerHealth) return hive ? Track.Hive : Track.Arena;
             return Track.None;
         }
 
@@ -340,6 +365,7 @@ namespace HyperInfinite
                 case Track.Arena: return "music_arena";
                 case Track.Boss: return "music_boss";
                 case Track.Hive: return "music_hive";
+                case Track.Warden: return "music_warden";
                 default: return "";
             }
         }

@@ -208,8 +208,7 @@ namespace HyperInfinite
             PixelFx.Geyser(transform.position, SacGlow, Energy, 40, 10f, 0.9f, 0.3f, 0.7f);
             PixelFx.Ring(transform.position, 6f, SacGlow, 36, 0.4f, 0.26f);
             ScreenShake.AddAt(transform.position, 0.8f, 40f);
-            Sfx.At(Sound.TunnelerErupt, transform.position, 1f, 0.7f);
-            Sfx.At(Sound.HiveEnrage, middle, 1f, 0.8f);
+            Sfx.At(Sound.WardenWake, middle);
 
             SpawnVents();
             GrowSacs();
@@ -331,7 +330,7 @@ namespace HyperInfinite
             state = State.SpitWindup;
             stateTimer = spitWindup;
             Plant();
-            Sfx.At(Sound.SpitterAim, transform.position + Vector3.up * mouthHeight, 1f, 0.7f);
+            Sfx.At(Sound.WardenSpitAim, transform.position + Vector3.up * mouthHeight);
         }
 
         void Spit()
@@ -351,7 +350,7 @@ namespace HyperInfinite
                 }
             }
             PixelFx.Cone(mouth, aim.normalized, 25f, new Color(0.42f, 1f, 0.2f), Palette.White, 14);
-            Sfx.At(Sound.SpitterSpit, mouth, 1f, 0.7f);
+            Sfx.At(Sound.WardenSpit, mouth);
             Walk();
         }
 
@@ -379,7 +378,7 @@ namespace HyperInfinite
                 sacs.Add(part);
             }
             SpinSacs(0f);
-            Sfx.At(Sound.EggSwell, transform.position + Vector3.up * sacHeight, 1f, 0.8f);
+            Sfx.At(Sound.WardenSacs, transform.position + Vector3.up * sacHeight);
             UpdateStatus();
         }
 
@@ -421,7 +420,7 @@ namespace HyperInfinite
             PixelFx.Burst(middle, SacGlow, Palette.White, 36, 9f, 0.6f, 0.2f);
             PixelFx.Ring(transform.position, 5f, SacGlow, 36, 0.35f, 0.24f);
             ScreenShake.AddAt(middle, 0.5f, 30f);
-            Sfx.At(Sound.HiveStagger, middle, 1f, 0.85f);
+            Sfx.At(Sound.WardenShieldBreak, middle);
             if (stun > 0f) Stun(stun);
             UpdateStatus();
         }
@@ -444,7 +443,7 @@ namespace HyperInfinite
                     blockedFeedback = 0.08f;
                     PixelFx.Flash(damage.Point, Palette.PaleCyan, 0.5f, 0.08f);
                     PixelFx.Sparks(damage.Point, -damage.Direction, SacGlow, 8, 5f, 0.25f);
-                    Sfx.At(Sound.VentSeal, damage.Point, 0.6f, 1.6f);
+                    Sfx.At(Sound.WardenShieldBlock, damage.Point);
                 }
                 return false;
             }
@@ -486,8 +485,7 @@ namespace HyperInfinite
             PixelFx.Ring(transform.position, phaseBlastRadius, SacGlow, 48, 0.45f, 0.3f);
             PixelFx.Ring(transform.position, phaseBlastRadius * 0.6f, Palette.White, 32, 0.35f, 0.24f);
             ScreenShake.AddAt(middle, 0.9f, 40f);
-            Sfx.At(Sound.HiveEnrage, middle, 1f, 0.7f);
-            Sfx.At(Sound.TunnelerErupt, transform.position, 1f, 0.8f);
+            Sfx.At(Sound.WardenPhase, middle);
 
             // The blast: shoves the player away (it doesn't hurt)
             Vector3 away = player.position - transform.position;
@@ -527,7 +525,7 @@ namespace HyperInfinite
             hatched.RemoveAll(h => !h);
             int count = Mathf.Min(summonCount + (enraged ? enragedExtraSummons : 0), maxBrood - hatched.Count);
             if (count <= 0) return;
-            Sfx.At(Sound.HiveSummon, transform.position + Vector3.up * 2f, 1f, 0.85f);
+            Sfx.At(Sound.WardenSummon, transform.position + Vector3.up * 2f);
             float turn = Random.value * 360f;
             for (int i = 0; i < count; i++)
             {
@@ -588,8 +586,7 @@ namespace HyperInfinite
             Pose(chargeSprite);
             Plant();
             chargingVent.StartCharging(surgeCharge);
-            Sfx.At(Sound.HiveWindup, transform.position, 1f, 0.7f);
-            Sfx.At(Sound.HiveSummon, transform.position + Vector3.up * 2f, 1f, 0.75f);
+            Sfx.At(Sound.WardenCharge, transform.position + Vector3.up * 2f);
             UpdateStatus();
             return true;
         }
@@ -650,7 +647,7 @@ namespace HyperInfinite
             PixelFx.Flash(corePoint + Vector3.up * 3.5f, Palette.White, 2.5f, 0.08f);
             PixelFx.Burst(corePoint + Vector3.up * 1f, Energy, Palette.White, 24, 8f, 0.5f, 0.2f);
             ScreenShake.AddAt(corePoint, 0.5f, 50f);
-            Sfx.At(Sound.HiveSlam, corePoint, 1f, 0.8f);
+            Sfx.At(Sound.WardenShockwave, corePoint);
             waveTimer = shockwaveGap;
         }
 
@@ -720,7 +717,7 @@ namespace HyperInfinite
             Vector3 chest = transform.position + Vector3.up * 2f;
             PixelFx.Bolt(vent.Top, chest, Palette.White, 0.3f, 0.15f);
             PixelFx.Burst(chest, Energy, Palette.White, 30, 8f, 0.5f, 0.2f);
-            Sfx.At(Sound.HiveStagger, chest, 1f, 0.8f);
+            Sfx.At(Sound.WardenOverload, chest);
             if (sacs.Count > 0) BreakShield(0f);
             Stun(overloadStun);
         }
@@ -731,7 +728,7 @@ namespace HyperInfinite
         {
             enraged = true;
             Vector3 middle = transform.position + Vector3.up * 2f;
-            Sfx.At(Sound.HiveEnrage, middle, 1f, 0.75f);
+            Sfx.At(Sound.WardenEnrage, middle);
             PixelFx.Burst(middle, SacGlow, Energy, 36, 9f, 0.5f, 0.2f);
             PixelFx.Ring(transform.position, 8f, SacGlow, 40, 0.4f, 0.26f);
             PixelFx.Ring(transform.position, 4f, Energy, 24, 0.3f, 0.2f);

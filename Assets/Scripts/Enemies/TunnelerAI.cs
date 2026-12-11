@@ -293,6 +293,7 @@ namespace HyperInfinite
                 }
             }
             Surface(hit ? 0f : missedDaze, true);
+            if (!hit && missedDaze > 0f) Sfx.At(Sound.TunnelerDazed, ground + Vector3.up, 0.7f);   // missed and stuck: you can hear it's your chance
         }
 
         // ---- Out of the ground ------------------------------------------------------------------
@@ -358,7 +359,7 @@ namespace HyperInfinite
                 windupTimer = biteWindup;
                 if (sprite) sprite.Squash = 0.22f;   // reared back
                 if (agent.isOnNavMesh) agent.isStopped = true;
-                Sfx.At(Sound.ScuttlerWindup, transform.position, 1f, 0.7f);
+                Sfx.At(Sound.TunnelerWindup, transform.position);
             }
         }
 
@@ -434,7 +435,7 @@ namespace HyperInfinite
             PixelFx.Ring(ground, 2.2f, PaleViolet, 20, 0.25f, 0.2f);
             PixelFx.Flash(ground + Vector3.up, Color.white, 1.2f, 0.07f);
             Sfx.At(Sound.TunnelerErupt, ground, 0.8f, 1.25f);
-            Sfx.At(Sound.HiveStagger, ground, 0.6f, 1.5f);
+            Sfx.At(Sound.TunnelerDazed, ground + Vector3.up);
         }
 
         void Unearthed(float dt)

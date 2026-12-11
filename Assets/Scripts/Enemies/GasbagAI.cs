@@ -7,11 +7,11 @@ namespace HyperInfinite
     /// <summary>
     /// ENEMY 7. The Gasbag: a slow, swollen Arachturn that bursts with immense force.
     ///
-    /// ENEMY UNIQUE MECHANIC (7): it's a walking bomb, for both sides. It waddles toward you, and once it's close it
-    /// stops, swells up and flashes for about a second, then bursts, hurting and throwing everything nearby, other
-    /// Arachturns included. Kill it before it gets close and it bursts right where it stands: a Gasbag in the middle
-    /// of a pack is a bomb you can set off with one blast, and Arachturns take double damage from it. A burst that
-    /// catches another Gasbag sets that one off too, so they chain.
+    /// ENEMY UNIQUE MECHANIC (7): it's a walking bomb, for both sides. It waddles toward you, gurgling so you can
+    /// hear it coming, and once it's close it stops, swells up and flashes for about a second, then bursts, hurting
+    /// and throwing everything nearby, other Arachturns included. Kill it before it gets close and it bursts right
+    /// where it stands: a Gasbag in the middle of a pack is a bomb you can set off with one blast, and Arachturns
+    /// take double damage from it. A burst that catches another Gasbag sets that one off too, so they chain.
     ///
     /// It needs a NavMeshAgent and Health on the same object; the Gasbag prefab has them, with the sprite's holder
     /// (a FaceCamera) and its hitbox. Put the prefab in a row of the wave spawner's More Enemies and it joins the waves.
@@ -75,7 +75,7 @@ namespace HyperInfinite
         PlayerMotor playerMotor;
         State state = State.Waddling;
         Vector3 restScale;
-        float fuse, repathTimer, nextMote;
+        float fuse, repathTimer, nextMote, nextGurgle;
 
         void Awake()
         {
@@ -99,6 +99,7 @@ namespace HyperInfinite
             }
             player = controls.transform;
             playerMotor = controls.GetComponent<PlayerMotor>();
+            nextGurgle = Time.time + Random.Range(0.3f, 2f);   // a pack doesn't gurgle in unison
         }
 
         void Update()
@@ -113,6 +114,11 @@ namespace HyperInfinite
                 {
                     repathTimer = repathInterval;
                     if (agent.isOnNavMesh) agent.SetDestination(player.position);
+                }
+                if (Time.time >= nextGurgle)
+                {
+                    nextGurgle = Time.time + Random.Range(1.6f, 3.2f);
+                    Sfx.At(Sound.GasbagGurgle, transform.position + Vector3.up * 0.8f);
                 }
                 if (FlatDistanceToPlayer() <= triggerRange) StartSwelling();
                 return;
@@ -139,7 +145,7 @@ namespace HyperInfinite
             state = State.Swelling;
             fuse = fuseTime;
             if (agent.isOnNavMesh) agent.isStopped = true;   // plant its feet
-            Sfx.At(Sound.EggSwell, transform.position, 1f, 0.8f);
+            Sfx.At(Sound.GasbagSwell, transform.position + Vector3.up * 0.8f);
         }
 
         /// <summary>Killed before it could burst on its own: it bursts right where it stands.</summary>
@@ -210,7 +216,7 @@ namespace HyperInfinite
             PixelFx.Geyser(center, PaleGas, Gas, 22, 9f, 0.8f, 0.3f, 0.5f);   // the plume shooting up out of it
             if (plumeTime > 0f) GasPlume.Spawn(transform.position, plumeRadius, plumeHeight, plumeTime, plumeDamage, Gas, DarkGas, PaleGas);
             ScreenShake.AddAt(center, 0.8f, 18f);
-            Sfx.At(Sound.EggErupt, center, 1f, 0.75f);
+            Sfx.At(Sound.GasbagBurst, center);
 
             // And it's gone: dying runs EnemyDeath and counts the kill. (If it's already dead, it was shot, and that's done.)
             if (!health.IsDead)
