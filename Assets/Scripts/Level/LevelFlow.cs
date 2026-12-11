@@ -25,11 +25,7 @@ namespace HyperInfinite
     ///
     /// It makes its own canvas from UiKit's parts. The pause menu stays shut while a level is being left.
     /// </summary>
-    /// <summary>
-    /// A level's sound: the themes it plays through its waves and its boss fight, and its ambience. Arena: the Silk
-    /// Barrens (the arena theme, the Hive Mother's, the wind). Hive: the Hive Core (the hive theme, the Core Warden's,
-    /// the cavern).
-    /// </summary>
+    /// <summary>Which theme a level plays through its waves.</summary>
     public enum LevelMusic { Arena, Hive }
 
     [DisallowMultipleComponent]
@@ -44,7 +40,7 @@ namespace HyperInfinite
         [SerializeField] Color accent = new Color(0.19f, 0.78f, 1f);
         [Tooltip("The player arrives falling in from this far above where they're placed, in meters. 0 starts them standing.")]
         [SerializeField, Min(0f)] float dropInHeight;
-        [Tooltip("The level's sound: its wave and boss themes, and its ambience.")]
+        [Tooltip("The theme that plays through this level's waves.")]
         [SerializeField] LevelMusic music = LevelMusic.Arena;
 
         [Header("How it ends")]
@@ -63,7 +59,7 @@ namespace HyperInfinite
         [Tooltip("The title screen's scene, for MAIN MENU.")]
         [SerializeField] string titleScene = "Title";
 
-        /// <summary>The level's sound: its wave and boss themes, and its ambience.</summary>
+        /// <summary>The theme this level plays through its waves.</summary>
         public LevelMusic Music => music;
 
         /// <summary>True in the scene after walking into the way down: the next level fades up and skips its controls screen.</summary>
@@ -96,7 +92,7 @@ namespace HyperInfinite
         bool promptBright;
 
         // Where the level is
-        bool hasBoss, bossSeen, bossWoken, ended, opened, dropping, landed;
+        bool hasBoss, bossSeen, bossWoken, bossIntroPlaying, ended, opened, dropping, landed;
         float beganAt = -1f, cardAt = -1f, endedAt, fadeFrom, fadeTo, fadeAt = -1f;
         Vector3 bossPosition;
         bool bossFell;
@@ -136,7 +132,6 @@ namespace HyperInfinite
                 Arriving = false;
                 SetFade(1f);
                 FadeTo(0f);
-                if (controls) controls.CaptureCursor();   // play carries on without a click
             }
         }
 
@@ -183,6 +178,8 @@ namespace HyperInfinite
         {
             float now = Time.unscaledTime;
             TickFade(now);
+            // The cutscene itself uses unscaled time; keep gameplay and wave/boss flow suspended.
+            if (bossIntroPlaying) return;
             if (!string.IsNullOrEmpty(loading))
             {
                 if (fadeAt < 0f) Load();   // black now: go
@@ -221,7 +218,12 @@ namespace HyperInfinite
             if (bossToWake && wavesDone && !bossWoken)
             {
                 bossWoken = true;
-                bossToWake.SetActive(true);
+                // Both arenas play their existing three-panel boss introduction on wave clear.
+                // Do not move the player or activate the boss until START is pressed.
+                bool coreWarden = SceneManager.GetActiveScene().name == "Hive_Core";
+                bossIntroPlaying = IntroCutscene.TryPlayInArena(coreWarden, FinishBossIntroduction);
+                if (bossIntroPlaying) return;
+                WakeBoss();   // missing cutscene assets: preserve the original boss fight
             }
             Boss boss = Boss.Current;
             if (boss)
@@ -232,6 +234,17 @@ namespace HyperInfinite
             }
             else if (bossSeen) End(true);
             else if (!hasBoss && wavesDone) End(false);
+        }
+
+        void FinishBossIntroduction()
+        {
+            bossIntroPlaying = false;
+            WakeBoss();
+        }
+
+        void WakeBoss()
+        {
+            if (bossToWake && !bossToWake.activeSelf) bossToWake.SetActive(true);
         }
 
         void End(bool afterBoss)
@@ -296,6 +309,13 @@ namespace HyperInfinite
             Arriving = true;
             StartScreen.SkipNext = true;
             Time.timeScale = 1f;
+            if (SceneManager.GetActiveScene().name == "Aucturn_Arena" && loading == "Hive_Core" &&
+                IntroCutscene.TryPlay(loading, hiveIntro: true, afterHiveMother: true, pauseGameplay: true))
+            {
+                // Cover the existing fade with the cutscene canvas until the player presses START.
+                loading = null;
+                return;
+            }
             SceneManager.LoadScene(loading);
         }
 

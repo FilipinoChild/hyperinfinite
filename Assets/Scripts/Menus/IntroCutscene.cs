@@ -15,8 +15,17 @@ namespace HyperInfinite
     {
         static readonly string[] OpeningPanels = { "Orbit", "Impact", "Hatch" };
         static readonly string[] BossPanels = { "BossWalk", "BossEyes", "BossReady" };
+        static readonly string[] HivePanels = { "HiveRim", "HiveBelow", "HiveFall" };
+        static readonly string[] CorePanels = { "CoreReveal", "CoreStandoff", "CoreSwarm" };
         string[] panels;
         bool startAtBoss;
+        bool fromHiveMother;
+        // When shown inside a running level, stop the world and free the mouse for NEXT / START.
+        bool inLevel;
+        float timeScaleBefore;
+        PlayerControls blockedControls;
+        System.Action onFinished;
+        public static bool InLevelCutscenePlaying { get; private set; }
         const int Columns = 6, Rows = 8, FrameCount = 48, FrameWidth = 400, FrameHeight = 225;
         const float FramesPerSecond = 12f;
         const float ClickCooldown = 0.25f;
@@ -31,20 +40,78 @@ namespace HyperInfinite
         bool loading;
 
         /// <summary>Return false if the first art asset is unavailable, allowing the normal start as fallback.</summary>
-        public static bool TryPlay(string destinationScene, bool bossIntro = false)
+        public static bool TryPlay(string destinationScene, bool bossIntro = false, bool hiveIntro = false, bool coreIntro = false, bool afterHiveMother = false, bool pauseGameplay = false)
         {
             if (FindAnyObjectByType<IntroCutscene>()) return true;
-            string[] sequence = bossIntro ? BossPanels : OpeningPanels;
+            string[] sequence = coreIntro ? CorePanels : hiveIntro ? HivePanels : bossIntro ? BossPanels : OpeningPanels;
             Texture2D first = LoadPanel(sequence[0]);
             if (!first) return false;
-            var root = new GameObject(bossIntro ? "Boss Intro Cutscene" : "Opening Cutscene");
+            var root = new GameObject(coreIntro ? "Core Warden Cutscene" : hiveIntro ? "Hive Core Cutscene" : bossIntro ? "Boss Intro Cutscene" : "Opening Cutscene");
             var intro = root.AddComponent<IntroCutscene>();
             intro.destination = destinationScene;
             intro.panels = sequence;
-            intro.startAtBoss = bossIntro;
+            intro.startAtBoss = bossIntro || coreIntro;
+            intro.fromHiveMother = afterHiveMother;
+            if (pauseGameplay) intro.FreezeGameplay();
             intro.Build();
             intro.ShowPanel(0, first);
             return true;
+        }
+
+        /// <summary>
+        /// Plays a boss reveal in the CURRENT arena. Nothing is teleported or reloaded:
+        /// after START, gameplay resumes and LevelFlow wakes the boss in its original place.
+        /// Returns false if the first atlas is unavailable (caller can wake the boss normally).
+        /// </summary>
+        public static bool TryPlayInArena(bool coreWarden, System.Action whenFinished)
+        {
+            if (FindAnyObjectByType<IntroCutscene>()) return false;
+            string[] sequence = coreWarden ? CorePanels : BossPanels;
+            Texture2D first = LoadPanel(sequence[0]);
+            if (!first) return false;
+
+            var root = new GameObject(coreWarden ? "Core Warden Wave-Clear Cutscene" : "Hive Mother Wave-Clear Cutscene");
+            var intro = root.AddComponent<IntroCutscene>();
+            intro.panels = sequence;
+            intro.onFinished = whenFinished;
+            intro.FreezeGameplay();
+            intro.Build();
+            intro.ShowPanel(0, first);
+            return true;
+        }
+
+        void FreezeGameplay()
+        {
+            if (inLevel) return;
+            inLevel = true;
+            InLevelCutscenePlaying = true;
+            timeScaleBefore = Time.timeScale > 0f ? Time.timeScale : 1f;
+            blockedControls = FindAnyObjectByType<PlayerControls>();
+            if (blockedControls) blockedControls.Block(this);
+            Time.timeScale = 0f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        void ResumeGameplay()
+        {
+            if (!inLevel) return;
+            inLevel = false;
+            InLevelCutscenePlaying = false;
+            Time.timeScale = timeScaleBefore;
+            if (blockedControls) blockedControls.Unblock(this);
+        }
+
+        void OnDestroy()
+        {
+            // Also clean up if the cutscene is destroyed unexpectedly (e.g. exiting Play mode).
+            ResumeGameplay();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCutsceneState()
+        {
+            InLevelCutscenePlaying = false;
         }
 
         static Texture2D LoadPanel(string panelName)
@@ -120,7 +187,7 @@ namespace HyperInfinite
             if (loading || !atlas) return;
             int elapsedFrames = Mathf.Max(0, Mathf.FloorToInt((Time.unscaledTime - startedAt) * FramesPerSecond));
             // The Hive Mother keeps blinking until NEXT; the other shots hold their final pose.
-            int frame = startAtBoss && panel == 1 ? elapsedFrames % FrameCount : Mathf.Min(FrameCount - 1, elapsedFrames);
+            int frame = (panels == BossPanels || panels == CorePanels) && panel == 1 ? elapsedFrames % FrameCount : Mathf.Min(FrameCount - 1, elapsedFrames);
             SetFrame(Mathf.Max(0, frame));
         }
 
@@ -151,10 +218,26 @@ namespace HyperInfinite
                     return;
                 }
             }
-            // Also use the existing gameplay path if a later art asset failed to import.
+            // Also finish cleanly if a later panel is missing.
             loading = true;
             next.interactable = false;
+            if (onFinished != null)
+            {
+                // This is a wave-clear boss intro: resume exactly where the player stood.
+                System.Action finished = onFinished;
+                onFinished = null;
+                ResumeGameplay();
+                Destroy(gameObject);
+                finished();
+                return;
+            }
+            ResumeGameplay();
             LevelStart.StartAtBoss = startAtBoss;
+            if (fromHiveMother)
+            {
+                LevelFlow.Arriving = true;
+                StartScreen.SkipNext = true;
+            }
             SceneManager.LoadScene(destination);
         }
     }
