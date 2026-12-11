@@ -13,7 +13,6 @@ GameObject:
   - component: {fileID: 3543058976822930190}
   - component: {fileID: 8506350557350393100}
   - component: {fileID: 277975101294201295}
-  - component: {fileID: 5950068289953858654}
   m_Layer: 0
   m_Name: Spitter
   m_TagString: Untagged
@@ -59,6 +58,9 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   onRevived:
+    m_PersistentCalls:
+      m_Calls: []
+  onHealed:
     m_PersistentCalls:
       m_Calls: []
 --- !u!114 &3543058976822930190
@@ -116,22 +118,6 @@ MonoBehaviour:
   recoverTime: 0.6
   fireCooldown: 2.5
   leadTime: 0.4
---- !u!114 &5950068289953858654
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6307805165435614210}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 59a3d1f019aca6d46b82f726b76a92d1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::HyperInfinite.Burnable
-  burnDuration: 3
-  burnDamagePerTick: 4
-  tickInterval: 0.5
-  spreadRadius: 4
 --- !u!1 &7135909248878886713
 GameObject:
   m_ObjectHideFlags: 0

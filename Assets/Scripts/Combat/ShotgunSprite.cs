@@ -321,7 +321,7 @@ namespace HyperInfinite
             {
                 bool first = sinceShot < FlashTime * 0.5f;
                 flashRect.sizeDelta = Vector2.one * (gunHeight * (first ? 0.5f : 0.32f));
-                flash.color = first ? Palette.White : Palette.Cyan;
+                flash.color = first ? Palette.White : shotgun.NoRedline ? Palette.Yellow : Palette.Cyan;   // gold during INFINITE
             }
 
             if (muzzle && view)

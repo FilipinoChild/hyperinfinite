@@ -7248,6 +7248,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HyperInfinite.PowerUpDrops
   hyperCore: {fileID: 6178019646448338464, guid: 1b15c2db733fe2a8474c70e06faa5248, type: 3}
+  infiniteCore: {fileID: 6178019646448338464, guid: 8dbbde42b7224c0391e064ae263412f3, type: 3}
   multiKill: 5
   guaranteedAfter: 8
   onCoreDropped:
