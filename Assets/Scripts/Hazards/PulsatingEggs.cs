@@ -109,6 +109,7 @@ namespace HyperInfinite
         void Awake()
         {
             if (!hitbox) hitbox = GetComponent<Collider>();
+            NavMeshBlock.Add(hitbox);   // enemies walk round the cluster, and none comes up inside it
             block = new MaterialPropertyBlock();
             eggScale = new Vector3[eggs.Length];
             eggPosition = new Vector3[eggs.Length];
