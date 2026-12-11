@@ -526,15 +526,16 @@ namespace HyperInfinite
             int count = Mathf.Min(summonCount + (enraged ? enragedExtraSummons : 0), maxBrood - hatched.Count);
             if (count <= 0) return;
             Sfx.At(Sound.WardenSummon, transform.position + Vector3.up * 2f);
+            if (!EnemyPlacement.Ground(transform.position, out Vector3 ground)) return;
             float turn = Random.value * 360f;
             for (int i = 0; i < count; i++)
             {
-                float angle = (turn + 360f * i / count) * Mathf.Deg2Rad;
-                Vector3 spot = transform.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * summonRadius;
-                if (!NavMesh.SamplePosition(spot, out NavMeshHit hit, 3f, NavMesh.AllAreas)) continue;
-                hatched.Add(Instantiate(hatchling, hit.position, Quaternion.identity));
-                PixelFx.Burst(hit.position + Vector3.up * 0.2f, new Color(0.3f, 0.2f, 0.36f), Palette.EggPink, 10, 4f, 0.4f, 0.14f);
-                PixelFx.Ring(hit.position, 1.2f, Palette.EggPink, 12, 0.25f, 0.14f);
+                // Each on ground it can walk to from her: never on a resin mound it couldn't climb down from, or out
+                // past the cavern wall where it can't be seen or shot
+                if (!EnemyPlacement.Around(ground, summonRadius, turn + 360f * i / count, out Vector3 spot)) continue;
+                hatched.Add(Instantiate(hatchling, spot, Quaternion.identity));
+                PixelFx.Burst(spot + Vector3.up * 0.2f, new Color(0.3f, 0.2f, 0.36f), Palette.EggPink, 10, 4f, 0.4f, 0.14f);
+                PixelFx.Ring(spot, 1.2f, Palette.EggPink, 12, 0.25f, 0.14f);
             }
         }
 

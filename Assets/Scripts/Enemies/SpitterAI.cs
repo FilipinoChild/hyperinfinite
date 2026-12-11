@@ -76,7 +76,7 @@ namespace HyperInfinite
             {
                 case State.Moving:
                     repathTimer -= dt;
-                    if (repathTimer <= 0f)
+                    if (repathTimer <= 0f && agent.isOnNavMesh)
                     {
                         repathTimer = repathInterval;
                         agent.SetDestination(PickSpot());
@@ -101,7 +101,7 @@ namespace HyperInfinite
                     if (stateTimer <= 0f)
                     {
                         state = State.Moving;
-                        agent.isStopped = false;
+                        if (agent.isOnNavMesh) agent.isStopped = false;
                     }
                     break;
             }
@@ -141,7 +141,7 @@ namespace HyperInfinite
         {
             state = State.Aiming;
             stateTimer = aimTime;
-            agent.isStopped = true;   // plant its feet
+            if (agent.isOnNavMesh) agent.isStopped = true;   // plant its feet
             Sfx.At(Sound.SpitterAim, transform.position + Vector3.up * spitHeight);   // a gurgle: the warning before the shot
         }
 

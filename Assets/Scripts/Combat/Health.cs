@@ -71,6 +71,20 @@ namespace HyperInfinite
             }
         }
 
+        /// <summary>
+        /// Dies at once, whatever shields or armor it has. For the game itself, not for attacks: the swarm falling
+        /// apart when its boss does, or an enemy the StallGuard couldn't bring back.
+        /// </summary>
+        public void Kill()
+        {
+            if (IsDead) return;
+            current = 0f;
+            LastDamage = new DamageInfo { Amount = maxHealth, Kind = DamageKind.Generic, Point = transform.position, Hits = 1 };
+            LastDamageTime = Time.time;
+            onDied.Invoke();
+            AnyDied?.Invoke(this);
+        }
+
         public void Heal(float amount)
         {
             if (IsDead || amount <= 0f) return;

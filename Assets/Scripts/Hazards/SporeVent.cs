@@ -81,6 +81,7 @@ namespace HyperInfinite
         {
             if (!mound) mound = transform.childCount > 0 ? transform.GetChild(0) : transform;
             if (!hitbox) hitbox = GetComponentInChildren<Collider>();
+            NavMeshBlock.Add(hitbox);   // enemies walk round the mound, and none comes up inside it
             moundScale = mound.localScale;
             block = new MaterialPropertyBlock();
             if (glowLight) brightest = glowLight.intensity;
