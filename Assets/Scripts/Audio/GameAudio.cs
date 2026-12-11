@@ -4,7 +4,8 @@ using UnityEngine.SceneManagement;
 namespace HyperInfinite
 {
     /// <summary>
-    /// The game's sound: sets up the sound effects (Sfx), plays the music, and keeps both volumes.
+    /// The game's sound: sets up the sound effects (Sfx) and each level's ambience (Ambience), plays the music, and
+    /// keeps both volumes.
     ///
     /// It makes itself when the game starts and lasts across scenes, so no scene needs anything added for it,
     /// and the title music carries on into the arena until the first wave. In each scene it finds the Player
@@ -114,6 +115,9 @@ namespace HyperInfinite
             var effects = new GameObject("Sound Effects");
             effects.transform.SetParent(transform, false);
             effects.AddComponent<Sfx>();
+            var ambience = new GameObject("Ambience");
+            ambience.transform.SetParent(transform, false);
+            ambience.AddComponent<Ambience>();
 
             for (int i = 0; i < 2; i++)
             {

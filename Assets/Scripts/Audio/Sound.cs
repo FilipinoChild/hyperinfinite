@@ -32,6 +32,8 @@ namespace HyperInfinite
         VentHiss, VentBurst, VentSeal, SporeChoke,
         // Acid rain
         RainGather, AcidRain,
+        // Ambience: the sounds around you in each level
+        AmbGust, AmbSilk, AmbChitter, AmbPebbles, AmbDrip, AmbGroan, AmbSkitter, AmbBubble,
     }
 
     /// <summary>How one sound plays.</summary>
@@ -170,6 +172,16 @@ namespace HyperInfinite
 
             Set(Sound.RainGather,      "rain_gather",       0.65f, 0.04f, 1, 0.50f,  45f,   40);
             Set(Sound.AcidRain,        "acid_rain",         0.45f, 0f,    1, 0.20f,  30f,   50);
+
+            // The least important of all: they never take a voice from anything else
+            Set(Sound.AmbGust,         "amb_gust",          0.55f, 0.10f, 1, 2f,     70f,   200);
+            Set(Sound.AmbSilk,         "amb_silk",          0.45f, 0.10f, 1, 2f,     50f,   200);
+            Set(Sound.AmbChitter,      "amb_chitter",       0.35f, 0.15f, 1, 2f,     60f,   200);
+            Set(Sound.AmbPebbles,      "amb_pebbles",       0.40f, 0.10f, 1, 2f,     50f,   200);
+            Set(Sound.AmbDrip,         "amb_drip",          0.50f, 0.20f, 2, 0.50f,  40f,   200);
+            Set(Sound.AmbGroan,        "amb_groan",         0.50f, 0.08f, 1, 3f,     70f,   200);
+            Set(Sound.AmbSkitter,      "amb_skitter",       0.40f, 0.15f, 1, 2f,     45f,   200);
+            Set(Sound.AmbBubble,       "amb_bubble",        0.40f, 0.12f, 1, 2f,     40f,   200);
         }
     }
 }
