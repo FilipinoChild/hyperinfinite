@@ -39,6 +39,8 @@ namespace HyperInfinite
         WardenSummon, WardenCharge, WardenShockwave, WardenOverload, WardenDeath,
         // Gasbags
         GasbagGurgle, GasbagSwell, GasbagBurst,
+        // Tunnelers, more
+        TunnelerWindup, TunnelerDazed,
     }
 
     /// <summary>How one sound plays.</summary>
@@ -205,6 +207,9 @@ namespace HyperInfinite
             Set(Sound.GasbagGurgle,    "gasbag_gurgle",     0.45f, 0.12f, 3, 0.25f,  22f,   120);
             Set(Sound.GasbagSwell,     "gasbag_swell",      0.75f, 0.05f, 2, 0.10f,  40f,   20);
             Set(Sound.GasbagBurst,     "gasbag_burst",      1.00f, 0.06f, 3, 0.05f,  70f,   8);
+
+            Set(Sound.TunnelerWindup,  "tunneler_windup",   0.60f, 0.06f, 2, 0.08f,  26f,   40);
+            Set(Sound.TunnelerDazed,   "tunneler_dazed",    0.75f, 0.05f, 2, 0.20f,  45f,   25);
         }
     }
 }
