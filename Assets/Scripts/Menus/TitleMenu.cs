@@ -63,6 +63,28 @@ namespace HyperInfinite
             AddMenuButtons(levelSelect);
             BuildOptions();
             BuildLevelSelect();
+            BuildTitleFooter();
+        }
+
+        // Small credits in the corners of the main title menu only.
+        // Main Menu is hidden for options, level selection and cutscenes, so these
+        // labels never cover other screens or intercept input.
+        void BuildTitleFooter()
+        {
+            Vector2 bottomLeft = new Vector2(0f, 0f);
+            Vector2 bottomRight = new Vector2(1f, 0f);
+            // Larger native-size Silkscreen text, brighter for the orange background.
+            // Keep the labels anchored to opposite corners of the main menu only.
+            Color footerColor = new Color(0.96f, 0.95f, 0.94f, 1f);
+
+            UiKit.Label("Version", mainMenu.transform, bottomLeft, bottomLeft,
+                        new Vector2(40f, 30f), new Vector2(200f, 48f),
+                        "v 1.0", 30, TextAnchor.MiddleLeft, footerColor);
+
+            UiKit.Label("Creator Credits", mainMenu.transform, bottomRight, bottomRight,
+                        new Vector2(-40f, 30f), new Vector2(1140f, 48f),
+                        "created by John Michael Libed, Branden Hough, & Diego Garcia",
+                        26, TextAnchor.MiddleRight, footerColor);
         }
 
         void Start()
