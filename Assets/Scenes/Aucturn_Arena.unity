@@ -3629,8 +3629,8 @@ Transform:
   m_GameObject: {fileID: 1854302322}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: 4}
-  m_LocalScale: {x: 2, y: 3, z: 2}
+  m_LocalPosition: {x: 0, y: 1.2, z: 4}
+  m_LocalScale: {x: 2, y: 2.4, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2037038415}
@@ -8940,8 +8940,11 @@ MonoBehaviour:
   wallHeight: 60
   wallThickness: 2
   margin: 1
-  perchHeight: 3.3
+  perchHeight: 3.2
   perchGrace: 0.6
+  perchLimit: 1.2
+  enemyReach: 1
+  reachAcross: 2.4
 --- !u!114 &2115295671848094422
 MonoBehaviour:
   m_ObjectHideFlags: 0
