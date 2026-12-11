@@ -25,11 +25,12 @@ namespace HyperInfinite
     ///  - Paused, the music drops and goes muffled; while you're down, more so.
     /// Each theme loops seamlessly and streams from disk, so it costs little memory. Changing theme crossfades.
     ///
-    /// Music and sound volumes are kept between sessions; the pause menu changes them.
+    /// Music, sound and ambience volumes are kept between sessions; the pause menu and the title screen's options
+    /// change them.
     /// </summary>
     public class GameAudio : MonoBehaviour
     {
-        const string MusicKey = "HyperInfinite.MusicVolume", SfxKey = "HyperInfinite.SoundVolume";
+        const string MusicKey = "HyperInfinite.MusicVolume", SfxKey = "HyperInfinite.SoundVolume", AmbienceKey = "HyperInfinite.AmbienceVolume";
         const float FadeTime = 1.5f, LayerFadeTime = 0.35f;
 
         enum Track { None, Title, Arena, Boss, Hive, Warden }
@@ -44,7 +45,7 @@ namespace HyperInfinite
         }
 
         static GameAudio instance;
-        static float musicVolume = -1f, sfxVolume = -1f;
+        static float musicVolume = -1f, sfxVolume = -1f, ambienceVolume = -1f;
 
         readonly Deck[] decks = new Deck[2];
         AudioSource sting;
@@ -94,6 +95,24 @@ namespace HyperInfinite
             }
         }
 
+        /// <summary>
+        /// Ambience volume, 0 to 1, kept between sessions: each level's bed and the sounds around you (Ambience),
+        /// apart from the sound effects, so the fight can be loud and the place quiet, or the other way round.
+        /// </summary>
+        public static float AmbienceVolume
+        {
+            get
+            {
+                if (ambienceVolume < 0f) ambienceVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(AmbienceKey, 1f));
+                return ambienceVolume;
+            }
+            set
+            {
+                ambienceVolume = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(AmbienceKey, ambienceVolume);
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -107,7 +126,7 @@ namespace HyperInfinite
         static void ResetStatics()
         {
             instance = null;
-            musicVolume = sfxVolume = -1f;   // read again from what was saved
+            musicVolume = sfxVolume = ambienceVolume = -1f;   // read again from what was saved
         }
 
         void Awake()

@@ -62,6 +62,8 @@ namespace HyperInfinite
         public int priority;
         /// <summary>Keeps playing while the game is paused: the menus' own sounds.</summary>
         public bool ui;
+        /// <summary>Follows the ambience volume instead of the sound volume: the sounds around you in each level.</summary>
+        public bool ambience;
     }
 
     /// <summary>
@@ -81,9 +83,9 @@ namespace HyperInfinite
 
         public static int Count => System.Enum.GetValues(typeof(Sound)).Length;
 
-        static void Set(Sound s, string file, float volume, float jitter = 0.04f, int voices = 2, float gap = 0.04f, float range = 0f, int priority = 128, bool ui = false)
+        static void Set(Sound s, string file, float volume, float jitter = 0.04f, int voices = 2, float gap = 0.04f, float range = 0f, int priority = 128, bool ui = false, bool ambience = false)
         {
-            specs[(int)s] = new SoundSpec { file = file, volume = volume, jitter = jitter, voices = voices, gap = gap, range = range, priority = priority, ui = ui };
+            specs[(int)s] = new SoundSpec { file = file, volume = volume, jitter = jitter, voices = voices, gap = gap, range = range, priority = priority, ui = ui, ambience = ambience };
         }
 
         static void Build()
@@ -180,15 +182,15 @@ namespace HyperInfinite
             Set(Sound.RainGather,      "rain_gather",       0.65f, 0.04f, 1, 0.50f,  45f,   40);
             Set(Sound.AcidRain,        "acid_rain",         0.45f, 0f,    1, 0.20f,  30f,   50);
 
-            // The least important of all: they never take a voice from anything else
-            Set(Sound.AmbGust,         "amb_gust",          0.55f, 0.10f, 1, 2f,     70f,   200);
-            Set(Sound.AmbSilk,         "amb_silk",          0.45f, 0.10f, 1, 2f,     50f,   200);
-            Set(Sound.AmbChitter,      "amb_chitter",       0.35f, 0.15f, 1, 2f,     60f,   200);
-            Set(Sound.AmbPebbles,      "amb_pebbles",       0.40f, 0.10f, 1, 2f,     50f,   200);
-            Set(Sound.AmbDrip,         "amb_drip",          0.50f, 0.20f, 2, 0.50f,  40f,   200);
-            Set(Sound.AmbGroan,        "amb_groan",         0.50f, 0.08f, 1, 3f,     70f,   200);
-            Set(Sound.AmbSkitter,      "amb_skitter",       0.40f, 0.15f, 1, 2f,     45f,   200);
-            Set(Sound.AmbBubble,       "amb_bubble",        0.40f, 0.12f, 1, 2f,     40f,   200);
+            // The least important of all: they never take a voice from anything else. They follow the ambience volume.
+            Set(Sound.AmbGust,         "amb_gust",          0.55f, 0.10f, 1, 2f,     70f,   200, ambience: true);
+            Set(Sound.AmbSilk,         "amb_silk",          0.45f, 0.10f, 1, 2f,     50f,   200, ambience: true);
+            Set(Sound.AmbChitter,      "amb_chitter",       0.35f, 0.15f, 1, 2f,     60f,   200, ambience: true);
+            Set(Sound.AmbPebbles,      "amb_pebbles",       0.40f, 0.10f, 1, 2f,     50f,   200, ambience: true);
+            Set(Sound.AmbDrip,         "amb_drip",          0.50f, 0.20f, 2, 0.50f,  40f,   200, ambience: true);
+            Set(Sound.AmbGroan,        "amb_groan",         0.50f, 0.08f, 1, 3f,     70f,   200, ambience: true);
+            Set(Sound.AmbSkitter,      "amb_skitter",       0.40f, 0.15f, 1, 2f,     45f,   200, ambience: true);
+            Set(Sound.AmbBubble,       "amb_bubble",        0.40f, 0.12f, 1, 2f,     40f,   200, ambience: true);
 
             Set(Sound.WardenWake,      "warden_wake",       1.00f, 0f,    1, 1f,     150f,  5);
             Set(Sound.WardenEnrage,    "warden_enrage",     1.00f, 0f,    1, 1f,     120f,  5);

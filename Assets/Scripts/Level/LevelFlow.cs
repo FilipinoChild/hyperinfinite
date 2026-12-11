@@ -136,6 +136,7 @@ namespace HyperInfinite
                 Arriving = false;
                 SetFade(1f);
                 FadeTo(0f);
+                if (controls) controls.CaptureCursor();   // play carries on without a click
             }
         }
 

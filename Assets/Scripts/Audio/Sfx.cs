@@ -67,7 +67,7 @@ namespace HyperInfinite
             int i = instance.Find(loop);
             if (i < 0) return;
             ref Voice v = ref instance.voices[i];
-            v.source.volume = v.baseVolume * Mathf.Clamp01(volume) * GameAudio.SfxVolume;
+            v.source.volume = v.baseVolume * Mathf.Clamp01(volume) * Gain(SoundBank.Get(v.sound));
             v.source.pitch = pitch;
         }
 
@@ -83,14 +83,14 @@ namespace HyperInfinite
             instance.voices[i].following = false;
         }
 
-        /// <summary>Called when the sound volume changes, so loops already playing follow it.</summary>
+        /// <summary>Called when the sound volume changes, so loops already playing follow it (all but the ambience's).</summary>
         public static void VolumeChanged(float before, float after)
         {
             if (!instance || before <= 0f) return;
             for (int i = 0; i < Sources; i++)
             {
                 ref Voice v = ref instance.voices[i];
-                if (v.loopId != 0) v.source.volume = v.source.volume / before * after;
+                if (v.loopId != 0 && !SoundBank.Get(v.sound).ambience) v.source.volume = v.source.volume / before * after;
             }
         }
 
@@ -194,7 +194,7 @@ namespace HyperInfinite
             v.loopId = loop ? nextLoopId++ : 0;
             s.clip = clip;
             s.loop = loop;
-            s.volume = spec.volume * Mathf.Clamp01(volume) * GameAudio.SfxVolume;
+            s.volume = spec.volume * Mathf.Clamp01(volume) * Gain(spec);
             s.pitch = pitch * jitter;
             s.priority = spec.priority;
             s.ignoreListenerPause = spec.ui;
@@ -239,6 +239,9 @@ namespace HyperInfinite
             if (free >= 0) return free;
             return weakest >= 0 && weakestPriority >= spec.priority ? weakest : -1;
         }
+
+        /// <summary>The volume slider a sound follows: Ambience for the sounds around you, Sound for the rest.</summary>
+        static float Gain(SoundSpec spec) => spec.ambience ? GameAudio.AmbienceVolume : GameAudio.SfxVolume;
 
         int Find(int loop)
         {

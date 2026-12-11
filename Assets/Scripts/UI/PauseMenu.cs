@@ -7,9 +7,9 @@ namespace HyperInfinite
     /// <summary>
     /// The pause menu. Press Esc (or Start on a gamepad) and the game freezes, sound pauses (the music plays
     /// on, muffled), the cursor is freed and the menu comes up with RESUME, MAIN MENU, the options and QUIT
-    /// GAME. The options are four sliders, the same ones the title screen has: MUSIC, SOUND, SENSITIVITY and
-    /// MAX FPS (see OptionsSliders). Esc again, or Resume, carries on where you left off. Main Menu goes back to the
-    /// title screen, and Quit Game closes the game (in the editor it stops Play mode instead).
+    /// GAME. The options are six sliders, the same ones the title screen has: MUSIC, SOUND, AMBIENCE, SENSITIVITY,
+    /// MAX FPS and GUN COLOR (see OptionsSliders). Esc again, or Resume, carries on where you left off. Main Menu
+    /// goes back to the title screen, and Quit Game closes the game (in the editor it stops Play mode instead).
     ///
     /// Put it on the Player, next to PlayerControls; Hyper Infinite > Build Test Level does. Like
     /// PlayerHud it makes its own canvas from UiKit's parts, drawn over the HUD, so every scene with the
@@ -118,15 +118,15 @@ namespace HyperInfinite
             dim.color = DimColor;
             dim.raycastTarget = true;   // clicks beside the buttons don't reach the game
 
-            RectTransform panel = UiKit.Panel("Panel", cover, middle, middle, Vector2.zero, new Vector2(480f, 912f));
-            UiKit.Label("Title", panel, middle, middle, new Vector2(0f, 390f), new Vector2(420f, 72f), "PAUSED", 48, TextAnchor.MiddleCenter, Palette.Cyan);
+            RectTransform panel = UiKit.Panel("Panel", cover, middle, middle, Vector2.zero, new Vector2(480f, 960f));
+            UiKit.Label("Title", panel, middle, middle, new Vector2(0f, 414f), new Vector2(420f, 72f), "PAUSED", 48, TextAnchor.MiddleCenter, Palette.Cyan);
             var size = new Vector2(360f, 72f);
-            resumeButton = UiKit.NewButton("Resume", panel, new Vector2(0f, 291f), size, "RESUME", Palette.Cyan, Resume);
-            Button mainMenu = UiKit.NewButton("Main Menu", panel, new Vector2(0f, 201f), size, "MAIN MENU", Palette.Cyan, GoToMainMenu);
-            OptionsSliders.Build(panel, new Vector2(0f, 111f), size, 90f, Palette.Cyan);   // music, sound, sensitivity, max FPS and gun color
-            UiKit.NewButton("Quit Game", panel, new Vector2(0f, -339f), size, "QUIT GAME", Palette.Red, QuitGame);
+            resumeButton = UiKit.NewButton("Resume", panel, new Vector2(0f, 316f), size, "RESUME", Palette.Cyan, Resume);
+            Button mainMenu = UiKit.NewButton("Main Menu", panel, new Vector2(0f, 230f), size, "MAIN MENU", Palette.Cyan, GoToMainMenu);
+            OptionsSliders.Build(panel, new Vector2(0f, 144f), size, 86f, Palette.Cyan);   // music, sound, ambience, sensitivity, max FPS and gun color
+            UiKit.NewButton("Quit Game", panel, new Vector2(0f, -372f), size, "QUIT GAME", Palette.Red, QuitGame);
             mainMenu.gameObject.SetActive(Application.CanStreamedLevelBeLoaded(titleScene));   // only if the build has it
-            UiKit.Label("Hint", panel, middle, middle, new Vector2(0f, -417f), new Vector2(420f, 30f), "ESC TO RESUME", 16, TextAnchor.MiddleCenter, Palette.Dim);
+            UiKit.Label("Hint", panel, middle, middle, new Vector2(0f, -446f), new Vector2(420f, 30f), "ESC TO RESUME", 16, TextAnchor.MiddleCenter, Palette.Dim);
             menu.SetActive(false);
         }
     }

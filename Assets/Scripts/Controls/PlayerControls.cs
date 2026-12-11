@@ -190,6 +190,16 @@ namespace HyperInfinite
             if (lockCursor && isActiveAndEnabled) SetCursorCaptured(true);
         }
 
+        /// <summary>
+        /// Captures the cursor for play straight away, as clicking the game would, unless a menu has input switched
+        /// off. A level you arrive in from the one before calls it: there's no controls screen to click through, and
+        /// the cursor was let go as the last level closed.
+        /// </summary>
+        public void CaptureCursor()
+        {
+            if (lockCursor && GameplayEnabled && isActiveAndEnabled) SetCursorCaptured(true);
+        }
+
         /// <summary>Locks and hides the cursor for play, or frees it for menus.</summary>
         public void SetCursorCaptured(bool captured)
         {

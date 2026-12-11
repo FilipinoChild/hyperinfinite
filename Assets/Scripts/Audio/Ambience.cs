@@ -12,9 +12,9 @@ namespace HyperInfinite
     ///  - The Hive Core (the hive's music): the cavern breathing, the core's crushed hum, resin bubbling. Around you
     ///    and above: drips, the hive groaning, something skittering in the walls, bubbles bursting.
     /// It plays only in a level (a scene with a LevelFlow): it fades in as the level comes up, out as it's left, drops
-    /// while you're down, and stops while paused. It follows the sound effects volume. The bed streams from disk; the
-    /// sounds around you are ordinary sound effects of the least importance, so they never take a voice from the
-    /// fight. GameAudio makes it.
+    /// while you're down, and stops while paused. It has a volume of its own, AMBIENCE in the options. The bed streams
+    /// from disk; the sounds around you are ordinary sound effects of the least importance, so they never take a voice
+    /// from the fight. GameAudio makes it.
     /// </summary>
     public class Ambience : MonoBehaviour
     {
@@ -107,7 +107,7 @@ namespace HyperInfinite
             bool down = playerHealth && playerHealth.IsDead;
             duck = Mathf.MoveTowards(duck, down ? DownLevel : 1f, dt * 1.5f);
             if (playing == null) return;
-            bed.volume = GameAudio.SfxVolume * BedGain * fade * duck;
+            bed.volume = GameAudio.AmbienceVolume * BedGain * fade * duck;
 
             if (wanted == playing && fade > 0.5f) Around(playing);
         }
