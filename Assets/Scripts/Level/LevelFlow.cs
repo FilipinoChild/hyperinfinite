@@ -25,7 +25,11 @@ namespace HyperInfinite
     ///
     /// It makes its own canvas from UiKit's parts. The pause menu stays shut while a level is being left.
     /// </summary>
-    /// <summary>Which theme a level plays through its waves.</summary>
+    /// <summary>
+    /// A level's sound: the themes it plays through its waves and its boss fight, and its ambience. Arena: the Silk
+    /// Barrens (the arena theme, the Hive Mother's, the wind). Hive: the Hive Core (the hive theme, the Core Warden's,
+    /// the cavern).
+    /// </summary>
     public enum LevelMusic { Arena, Hive }
 
     [DisallowMultipleComponent]
@@ -40,7 +44,7 @@ namespace HyperInfinite
         [SerializeField] Color accent = new Color(0.19f, 0.78f, 1f);
         [Tooltip("The player arrives falling in from this far above where they're placed, in meters. 0 starts them standing.")]
         [SerializeField, Min(0f)] float dropInHeight;
-        [Tooltip("The theme that plays through this level's waves.")]
+        [Tooltip("The level's sound: its wave and boss themes, and its ambience.")]
         [SerializeField] LevelMusic music = LevelMusic.Arena;
 
         [Header("How it ends")]
@@ -59,7 +63,7 @@ namespace HyperInfinite
         [Tooltip("The title screen's scene, for MAIN MENU.")]
         [SerializeField] string titleScene = "Title";
 
-        /// <summary>The theme this level plays through its waves.</summary>
+        /// <summary>The level's sound: its wave and boss themes, and its ambience.</summary>
         public LevelMusic Music => music;
 
         /// <summary>True in the scene after walking into the way down: the next level fades up and skips its controls screen.</summary>
