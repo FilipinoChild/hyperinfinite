@@ -22,6 +22,12 @@ namespace HyperInfinite
     /// cells glow white and cyan for as long as HYPER lasts. While a vent heals you they step between green and
     /// pale green, and flash red if a hit cuts the heal short.
     ///
+    /// The gun's energy flows like lava. The bright panels on its body are drawn as glowing channels of energy:
+    /// dark at their edges and white-hot in their middles, with brighter bands rolling along them from the grip
+    /// to the muzzle, and the emitter cells shimmer. It moves 12 times a second, like frames of hand-drawn
+    /// animation, and runs faster the hotter the gun is. The channels glow blue or red, as the GUN COLOR option
+    /// says (GameOptions.GunColor), and gold during INFINITE.
+    ///
     /// Put it next to EnergyBlastShotgun, under the camera. It makes its own screen-space canvas, so the
     /// gun never pokes into walls. The texture needs Read/Write switched on for the emitter glow, and
     /// Point filtering to keep its pixels crisp; Hyper Infinite > Build Test Level sets both.
@@ -57,6 +63,12 @@ namespace HyperInfinite
         [Tooltip("Degrees the gun leans when strafing at full speed.")]
         [SerializeField, Range(0f, 15f)] float strafeLean = 3.5f;
 
+        [Header("Flowing energy")]
+        [Tooltip("How fast the energy flows along the gun, at rest. It speeds up as the gun heats up.")]
+        [SerializeField, Min(0f)] float flowSpeed = 1.2f;
+        [Tooltip("How much of the glowing channels shows over the gun's plain panels: 1 is all of it, 0 switches it off.")]
+        [SerializeField, Range(0f, 1f)] float channelOpacity = 1f;
+
         [Header("Melee (ShotgunMelee)")]
         [Tooltip("Seconds a bash takes, out and back.")]
         [SerializeField, Min(0.05f)] float bashTime = 0.24f;
@@ -84,6 +96,23 @@ namespace HyperInfinite
         Image flash, impact, blast, ring, screenFlash;
         RectTransform flashRect;
         Texture2D bodyTexture, glowTexture;
+        // The flowing energy: which pixels are cells and which are conduits, and the pictures redrawn as it moves
+        RawImage flow;
+        Texture2D flowTexture;
+        Color32[] glowPixels, flowPixels;
+        int[] cellIndex, conduitIndex;
+        byte[] conduitDepth;   // how far in from a channel's edge each pixel is: 0 on the gray rim, 1 on the edge, up to 3
+        Color32[] shownRamp;   // the colors the channels were last drawn in
+
+        // The channels' colors, darkest to brightest: deep edge, body, glow, bright core, white-hot
+        static readonly Color32[] BlueRamp =
+            { new Color32(8, 24, 70, 255), new Color32(16, 72, 200, 255), new Color32(40, 160, 255, 255), new Color32(130, 225, 255, 255), new Color32(235, 255, 255, 255) };
+        static readonly Color32[] RedRamp =
+            { new Color32(70, 6, 4, 255), new Color32(190, 24, 8, 255), new Color32(250, 90, 10, 255), new Color32(255, 190, 30, 255), new Color32(255, 245, 180, 255) };
+        static readonly Color32[] GoldRamp =
+            { new Color32(80, 50, 0, 255), new Color32(200, 130, 0, 255), new Color32(255, 200, 20, 255), new Color32(255, 235, 120, 255), new Color32(255, 255, 220, 255) };
+        float flowClock, flowPhase;
+        const float FlowFrame = 1f / 12f;   // the flow moves 12 times a second
         float bobTime, bobAmount, down, dropped, lean, lift, charge, readyAt = -10f, emberDue;
         bool wasCharging;
         Vector2 trailing;
@@ -122,6 +151,7 @@ namespace HyperInfinite
         {
             if (canvas) Destroy(canvas.gameObject);
             if (bodyTexture && bodyTexture != sprite) Destroy(bodyTexture);
+            if (flowTexture) Destroy(flowTexture);
             if (glowTexture) Destroy(glowTexture);
         }
 
@@ -140,6 +170,8 @@ namespace HyperInfinite
             }
             Color32[] pixels = sprite.GetPixels32();
             var mask = new Color32[pixels.Length];
+            var cells = new System.Collections.Generic.List<int>(1024);
+            var conduits = new System.Collections.Generic.List<int>(4096);
             for (int i = 0; i < pixels.Length; i++)
             {
                 Color32 p = pixels[i];
@@ -147,14 +179,122 @@ namespace HyperInfinite
                 {
                     mask[i] = new Color32(255, 255, 255, 255);
                     pixels[i] = new Color32(24, 34, 40, 255);   // an unlit cell
+                    cells.Add(i);
                 }
-                else mask[i] = new Color32(255, 255, 255, 0);
+                else
+                {
+                    mask[i] = new Color32(255, 255, 255, 0);
+                    if (p.a > 128 && p.r > 200 && p.g > 200 && p.b > 200) conduits.Add(i);   // the bright panels: the channels
+                }
             }
             bodyTexture = Pixelated(pixels, sprite.name + " (body)");
-            glowTexture = Pixelated(mask, sprite.name + " (glow)");
+            // These two are redrawn as the energy flows, so they keep a copy they can change
+            glowPixels = mask;
+            glowTexture = Pixelated(mask, sprite.name + " (glow)", true);
+            flowPixels = new Color32[pixels.Length];
+            for (int i = 0; i < flowPixels.Length; i++) flowPixels[i] = new Color32(255, 255, 255, 0);
+            flowTexture = Pixelated(flowPixels, sprite.name + " (flow)", true);
+            // The gray shading pixels along the panels' edges join the channels as their darkest rim
+            int width = sprite.width, height = sprite.height;
+            var isConduit = new bool[pixels.Length];
+            foreach (int i in conduits) isConduit[i] = true;
+            var rim = new System.Collections.Generic.List<int>(1024);
+            var isRim = new bool[pixels.Length];
+            foreach (int i in conduits)
+            {
+                int x = i % width, y = i / width;
+                int[] next = { x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, y > 0 ? i - width : -1, y < height - 1 ? i + width : -1 };
+                foreach (int n in next)
+                {
+                    if (n < 0 || isConduit[n] || isRim[n]) continue;
+                    Color32 q = sprite.GetPixel(n % width, n / width);
+                    if (q.a > 128 && q.r >= 90 && q.r <= 200 && Mathf.Abs(q.r - q.b) < 25 && Mathf.Abs(q.r - q.g) < 25)
+                    {
+                        isRim[n] = true;
+                        rim.Add(n);
+                    }
+                }
+            }
+            cellIndex = cells.ToArray();
+            byte[] depths = Depths(conduits.ToArray(), width, height, pixels.Length);
+            conduitIndex = new int[conduits.Count + rim.Count];
+            conduitDepth = new byte[conduitIndex.Length];
+            for (int k = 0; k < conduits.Count; k++)
+            {
+                conduitIndex[k] = conduits[k];
+                conduitDepth[k] = (byte)(depths[k] + 1);   // 1 on a panel's edge, up to 3 inside
+            }
+            for (int k = 0; k < rim.Count; k++) conduitIndex[conduits.Count + k] = rim[k];   // the rim stays 0: darkest
         }
 
-        Texture2D Pixelated(Color32[] pixels, string textureName)
+        /// <summary>
+        /// For each channel pixel, how far it is from the channel's edge (0 on the edge, 1 next in, 2 or more deeper),
+        /// so the channels can be drawn dark at their edges and bright in the middle, like the lava art.
+        /// </summary>
+        static byte[] Depths(int[] channel, int width, int height, int count)
+        {
+            var inside = new bool[count];
+            foreach (int i in channel) inside[i] = true;
+            var depth = new byte[channel.Length];
+            for (int k = 0; k < channel.Length; k++)
+            {
+                int i = channel[k], x = i % width, y = i / width;
+                int d = 0;
+                for (int r = 1; r <= 2; r++)
+                {
+                    bool ring = x - r >= 0 && x + r < width && y - r >= 0 && y + r < height
+                                && inside[i - r] && inside[i + r] && inside[i - r * width] && inside[i + r * width];
+                    if (!ring) break;
+                    d = r;
+                }
+                depth[k] = (byte)d;
+            }
+            return depth;
+        }
+
+        /// <summary>
+        /// Moves the energy one frame on. Each channel pixel takes a color from the ramp: deeper inside the channel is
+        /// brighter, and bands rolling from the grip to the muzzle (broken up by a slower second wave, so it rolls
+        /// like lava) brighten it further as they pass. The cells shimmer between bright and full.
+        /// </summary>
+        void Flow(float heat, Color32[] ramp)
+        {
+            if (flowTexture == null || cellIndex == null) return;
+            flowClock += Time.deltaTime;
+            if (flowClock < FlowFrame && ramp == shownRamp) return;
+            shownRamp = ramp;
+            flowPhase += flowClock * flowSpeed * (1f + 2f * heat);   // hotter runs faster
+            flowClock = 0f;
+            int width = sprite.width;
+            for (int k = 0; k < cellIndex.Length; k++)
+            {
+                int i = cellIndex[k];
+                glowPixels[i].a = (byte)(150 + 35 * Wave(i % width, i / width));
+            }
+            for (int k = 0; k < conduitIndex.Length; k++)
+            {
+                int i = conduitIndex[k];
+                int level = Mathf.Clamp(conduitDepth[k] + Wave(i % width, i / width) - 2, 0, ramp.Length - 1);
+                flowPixels[i] = ramp[level];
+            }
+            glowTexture.SetPixels32(glowPixels);
+            glowTexture.Apply(false);
+            flowTexture.SetPixels32(flowPixels);
+            flowTexture.Apply(false);
+        }
+
+        /// <summary>How much a passing band brightens one pixel right now: 0 to 3 steps.</summary>
+        int Wave(int x, int y)
+        {
+            // The grip is at the bottom right of the picture and the muzzle at the top left, so (x - y) runs along the gun
+            float along = (x - y) * 0.055f;
+            float bands = Mathf.Sin(along + flowPhase * 6f);
+            float roll = Mathf.Sin(x * 0.09f + y * 0.13f - flowPhase * 2.3f);
+            float v = Mathf.Clamp01(0.5f + 0.5f * (0.75f * bands + 0.45f * roll));
+            return Mathf.RoundToInt(v * 3f);
+        }
+
+        Texture2D Pixelated(Color32[] pixels, string textureName, bool keepEditable = false)
         {
             var texture = new Texture2D(sprite.width, sprite.height, TextureFormat.RGBA32, false)
             {
@@ -163,7 +303,7 @@ namespace HyperInfinite
                 wrapMode = TextureWrapMode.Clamp,
             };
             texture.SetPixels32(pixels);
-            texture.Apply(false, true);
+            texture.Apply(false, !keepEditable);
             return texture;
         }
 
@@ -192,6 +332,19 @@ namespace HyperInfinite
             body = gun.gameObject.AddComponent<RawImage>();
             body.texture = bodyTexture;
             body.raycastTarget = false;
+
+            if (flowTexture)
+            {
+                // The flowing energy on the conduits: over the gun, under the cells
+                var flowRect = new GameObject("Energy Flow", typeof(RectTransform)).GetComponent<RectTransform>();
+                flowRect.SetParent(gun, false);
+                flowRect.anchorMin = Vector2.zero;
+                flowRect.anchorMax = Vector2.one;
+                flowRect.offsetMin = flowRect.offsetMax = Vector2.zero;
+                flow = flowRect.gameObject.AddComponent<RawImage>();
+                flow.texture = flowTexture;
+                flow.raycastTarget = false;
+            }
 
             if (glowTexture)
             {
@@ -309,6 +462,9 @@ namespace HyperInfinite
                 if (melee) hue = MeleeGlow(hue, now, heat);
                 hue = HealGlow(hue, now);
                 glow.color = hue;
+                if (flow) flow.color = new Color(1f, 1f, 1f, channelOpacity);
+                // The channels glow gold during INFINITE, otherwise in the gun's chosen color
+                Flow(heat, shotgun.NoRedline ? GoldRamp : GameOptions.RedGun ? RedRamp : BlueRamp);
             }
             if (melee) MeleeEffects(now, gunHeight, power, heat);
 
@@ -321,7 +477,7 @@ namespace HyperInfinite
             {
                 bool first = sinceShot < FlashTime * 0.5f;
                 flashRect.sizeDelta = Vector2.one * (gunHeight * (first ? 0.5f : 0.32f));
-                flash.color = first ? Palette.White : shotgun.NoRedline ? Palette.Yellow : Palette.Cyan;   // gold during INFINITE
+                flash.color = first ? Palette.White : shotgun.BoltColor;   // gold during INFINITE, else the gun's color
             }
 
             if (muzzle && view)

@@ -14,8 +14,14 @@ namespace HyperInfinite
     /// keys or a gamepad; Enter or a click presses the button it's on. Each button swaps
     /// between its plain and its framed picture (Textures/UI) as the bar comes and goes.
     ///
-    /// OPTIONS opens a panel with the same four sliders the pause menu has: MUSIC, SOUND,
-    /// SENSITIVITY and MAX FPS (see OptionsSliders), and BACK. It's built here in code from UiKit's parts,
+    /// The level select is a wide framed panel in the middle of the screen, over a dimmed title picture: four picture
+    /// tiles in a row, in the order you'd play them (LEVEL 1, its boss the HIVE MOTHER, LEVEL 2, its boss the CORE
+    /// WARDEN), with arrows between them, a line under them describing the one that's selected, and BACK. It's
+    /// built here in code; the pictures are set on this component (Level Select Pictures). The old buttons in the
+    /// Level Select object are switched off.
+    ///
+    /// OPTIONS opens a panel with the same five sliders the pause menu has: MUSIC, SOUND,
+    /// SENSITIVITY, MAX FPS and GUN COLOR (see OptionsSliders), and BACK. It's built here in code from UiKit's parts,
     /// over the menu's corner of the picture. Esc, or B on a gamepad, also goes back.
     public class TitleMenu : MonoBehaviour
     {
@@ -28,15 +34,27 @@ namespace HyperInfinite
         [Tooltip("The level select panel.")]
         [SerializeField] GameObject levelSelect;
 
+        [Header("Level Select Pictures")]
+        [SerializeField] Sprite level1Picture;
+        [SerializeField] Sprite hiveMotherPicture;
+        [SerializeField] Sprite level2Picture;
+        [SerializeField] Sprite coreWardenPicture;
+
         GameObject lastSelected;   // the button the select bar was last on
         GameObject options;        // the options panel, made in Awake
+        RectTransform tiles;       // the level select's panel, made in Awake
+        Text tileInfo;             // the line describing the selected tile
+        readonly System.Collections.Generic.Dictionary<GameObject, string> tileText = new System.Collections.Generic.Dictionary<GameObject, string>();
+        GameObject describedTile;
         OptionsSliders sliders;
 
         // The picture has PLAY and QUIT painted into it, so the options panel is solid: nothing shows through.
         static readonly Color OptionsPlate = new Color(0.055f, 0.031f, 0.067f, 1f);
         static readonly Color OptionsEdge = new Color(0.36f, 0.33f, 0.4f);
         const float OptionsTop = 0.515f;      // where the panel's top sits, as a share of the screen's height: just over PLAY
-        const float OptionsHeight = 530f;
+        const float OptionsHeight = 616f;
+        const float TileSide = 216f;
+        static readonly Vector2 TilesSize = new Vector2(1240f, 620f);
 
         void Awake()
         {
@@ -44,6 +62,7 @@ namespace HyperInfinite
             AddMenuButtons(mainMenu);
             AddMenuButtons(levelSelect);
             BuildOptions();
+            BuildLevelSelect();
         }
 
         void Start()
@@ -57,11 +76,17 @@ namespace HyperInfinite
         void Update()
         {
             // Clicking empty space takes the select bar off every button. Put it back where it was.
-            if (options.activeSelf && BackPressed()) ShowMainMenu();
+            if ((options.activeSelf || levelSelect.activeSelf) && BackPressed()) ShowMainMenu();
 
             EventSystem events = EventSystem.current;
             if (!events) return;
             GameObject selected = events.currentSelectedGameObject;
+            if (levelSelect.activeSelf && selected != describedTile)
+            {
+                // The line under the tiles describes whichever one is selected
+                describedTile = selected;
+                tileInfo.text = selected && tileText.TryGetValue(selected, out string about) ? about : "";
+            }
             if (selected && selected.activeInHierarchy) lastSelected = selected;
             else if (lastSelected && lastSelected.activeInHierarchy) events.SetSelectedGameObject(lastSelected);
         }
@@ -117,17 +142,109 @@ namespace HyperInfinite
             plate.raycastTarget = true;
             UiKit.Border(panel, OptionsEdge);
 
-            UiKit.Label("Title", panel, middle, middle, new Vector2(0f, 219f), new Vector2(480f, 48f), "OPTIONS", 32, TextAnchor.MiddleCenter, Palette.Cyan);
-            sliders = OptionsSliders.Build(panel, new Vector2(0f, 141f), size, 86f, Palette.Cyan);
-            UiKit.NewButton("Back", panel, new Vector2(0f, -203f), size, "BACK", Palette.Cyan, ShowMainMenu);
+            UiKit.Label("Title", panel, middle, middle, new Vector2(0f, 262f), new Vector2(480f, 48f), "OPTIONS", 32, TextAnchor.MiddleCenter, Palette.Cyan);
+            sliders = OptionsSliders.Build(panel, new Vector2(0f, 184f), size, 86f, Palette.Cyan);
+            UiKit.NewButton("Back", panel, new Vector2(0f, -246f), size, "BACK", Palette.Cyan, ShowMainMenu);
             options.SetActive(false);
         }
 
         public void OpenLevelSelect()
         {
             mainMenu.SetActive(false);
+            options.SetActive(false);
+            describedTile = null;
             levelSelect.SetActive(true);
-            SelectFirst(levelSelect);   // the bar starts on START
+            SelectFirst(levelSelect);   // the bar starts on LEVEL 1
+        }
+
+        /// <summary>
+        /// Makes the level select: the title picture dimmed behind a wide panel in the middle of the screen. The panel
+        /// has a double frame with cyan corner brackets, faint scanlines, a header strip with LEVEL SELECT between two
+        /// rules, the four tiles in a row with arrows between them, the line describing the selected tile, BACK, and
+        /// key hints. Each tile's frame lights up in its own color: cyan and red for level 1 and its boss, green and
+        /// pink for level 2 and its boss.
+        /// </summary>
+        void BuildLevelSelect()
+        {
+            // The old picture buttons step aside for the tiles
+            foreach (Transform child in levelSelect.transform) child.gameObject.SetActive(false);
+
+            var middle = new Vector2(0.5f, 0.5f);
+            var top = new Vector2(0.5f, 1f);
+            var level2Green = new Color(0.36f, 0.9f, 0.46f);
+            float px = UiKit.Pixel;
+
+            // The title picture, dimmed, so the panel stands out and nothing painted on it shows through
+            RectTransform dim = UiKit.Cover("Dim", levelSelect.transform);
+            var shade = dim.gameObject.AddComponent<Image>();
+            shade.color = new Color(0.02f, 0.01f, 0.03f, 0.72f);
+            shade.raycastTarget = true;
+
+            tiles = UiKit.Area("Level Tiles", levelSelect.transform, middle, middle, Vector2.zero, TilesSize);
+            var plate = tiles.gameObject.AddComponent<Image>();
+            plate.color = OptionsPlate;
+            plate.raycastTarget = true;
+
+            // Faint scanlines across the plate, like an old screen
+            for (float y = TilesSize.y * 0.5f - 6f; y > -TilesSize.y * 0.5f; y -= 4f * px)
+                UiKit.Box("Scanline", tiles, middle, middle, new Vector2(0f, y), new Vector2(TilesSize.x, px), new Color(1f, 1f, 1f, 0.025f));
+
+            // The header strip, with a cyan rule under it
+            UiKit.Box("Header", tiles, top, top, Vector2.zero, new Vector2(TilesSize.x, 96f), new Color(0.1f, 0.055f, 0.13f));
+            UiKit.Box("Header Rule", tiles, top, top, new Vector2(0f, -96f), new Vector2(TilesSize.x, px), Palette.Cyan * 0.55f);
+            UiKit.Label("Title", tiles, top, top, new Vector2(0f, -16f), new Vector2(600f, 48f), "LEVEL SELECT", 40, TextAnchor.MiddleCenter, Palette.Cyan);
+            UiKit.Label("Subtitle", tiles, top, top, new Vector2(0f, -62f), new Vector2(600f, 24f), "CHOOSE WHERE TO DROP IN", 16, TextAnchor.MiddleCenter, Palette.Dim);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // Rules either side of the title, each ending in a little square
+                UiKit.Box("Title Rule", tiles, top, top, new Vector2(side * 380f, -40f), new Vector2(300f, px), Palette.Cyan * 0.6f);
+                UiKit.Box("Title Stud", tiles, top, top, new Vector2(side * 222f, -39f), new Vector2(3f * px, 3f * px), Palette.Cyan);
+            }
+
+            // A double frame, with brackets on the corners
+            UiKit.Border(tiles, OptionsEdge);
+            RectTransform inner = UiKit.Cover("Inner Frame", tiles);
+            inner.offsetMin = new Vector2(3f * px, 3f * px);
+            inner.offsetMax = new Vector2(-3f * px, -3f * px);
+            UiKit.Border(inner, new Color(0.36f, 0.33f, 0.4f, 0.45f));
+            for (int corner = 0; corner < 4; corner++)
+            {
+                var at = new Vector2(corner % 2, corner / 2);
+                UiKit.Box("Bracket", tiles, at, at, Vector2.zero, new Vector2(14f * px, 2f * px), Palette.Cyan);
+                UiKit.Box("Bracket", tiles, at, at, Vector2.zero, new Vector2(2f * px, 14f * px), Palette.Cyan);
+            }
+
+            // The four tiles in a row, in the order they're played, with arrows between them
+            float step = TileSide + 84f;
+            float tileY = 16f;
+            Button first = UiKit.NewTile("Level 1", tiles, new Vector2(-1.5f * step, tileY), TileSide, "LEVEL 1", level1Picture, Palette.Cyan, StartFromBeginning, "THE SILK BARRENS");
+            Button second = UiKit.NewTile("Hive Mother", tiles, new Vector2(-0.5f * step, tileY), TileSide, "HIVE MOTHER", hiveMotherPicture, Palette.Red, StartAtBoss, "LEVEL 1 BOSS");
+            Button third = UiKit.NewTile("Level 2", tiles, new Vector2(0.5f * step, tileY), TileSide, "LEVEL 2", level2Picture, level2Green, StartHiveCore, "THE HIVE CORE");
+            Button fourth = UiKit.NewTile("Core Warden", tiles, new Vector2(1.5f * step, tileY), TileSide, "CORE WARDEN", coreWardenPicture, Palette.EggPink, StartCoreWarden, "LEVEL 2 BOSS");
+            for (int i = -1; i <= 1; i++)
+                UiKit.Picture("Arrow", tiles, middle, middle, new Vector2(i * step, tileY + 24f), new Vector2(5f, 7f) * px, PixelArt.Chevron, Palette.Dim);
+            tileText[first.gameObject] = "THE STORY BEGINS. SURVIVE THE SWARM, THEN FACE THE HIVE MOTHER.";
+            tileText[second.gameObject] = "SKIP THE WAVES. STRAIGHT TO THE HIVE MOTHER.";
+            tileText[third.gameObject] = "DESCEND INTO THE HIVE. SURVIVE THE CAVERN, THEN FACE ITS GUARDIAN.";
+            tileText[fourth.gameObject] = "SKIP THE WAVES. STRAIGHT TO THE CORE WARDEN.";
+
+            // What the selected tile is, then BACK, with the keys either side
+            tileInfo = UiKit.Label("Info", tiles, middle, middle, new Vector2(0f, -176f), new Vector2(TilesSize.x - 80f, 28f), "", 18, TextAnchor.MiddleCenter, Palette.White);
+            Button back = UiKit.NewButton("Back", tiles, new Vector2(0f, -248f), new Vector2(360f, 56f), "BACK", Palette.Cyan, ShowMainMenu);
+            UiKit.Label("Hint", tiles, middle, middle, new Vector2(-440f, -248f), new Vector2(300f, 24f), "ESC  BACK", 14, TextAnchor.MiddleLeft, Palette.Dim);
+            UiKit.Label("Hint", tiles, middle, middle, new Vector2(440f, -248f), new Vector2(300f, 24f), "ENTER  START", 14, TextAnchor.MiddleRight, Palette.Dim);
+
+            // Left and right move along the row; down from any tile goes to BACK, and up from BACK to the last tile used
+            Button[] row = { first, second, third, fourth };
+            for (int i = 0; i < row.Length; i++)
+            {
+                var nav = new Navigation { mode = Navigation.Mode.Explicit };
+                nav.selectOnLeft = i > 0 ? row[i - 1] : null;
+                nav.selectOnRight = i < row.Length - 1 ? row[i + 1] : null;
+                nav.selectOnDown = back;
+                row[i].navigation = nav;
+            }
+            back.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = first };
         }
 
         /// Puts the select bar on the first button in a panel.
@@ -174,6 +291,13 @@ namespace HyperInfinite
         public void StartHiveCore()
         {
             LevelStart.StartAtBoss = false;
+            SceneManager.LoadScene(hiveScene);
+        }
+
+        /// Starts at the second level's boss, the Core Warden: no waves.
+        public void StartCoreWarden()
+        {
+            LevelStart.StartAtBoss = true;
             SceneManager.LoadScene(hiveScene);
         }
 

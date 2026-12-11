@@ -29,6 +29,10 @@ namespace HyperInfinite
         /// <summary>Share of melee damage it takes.</summary>
         public float MeleeTaken => meleeTaken;
         public Health Health { get; private set; }
+        /// <summary>True while a shield keeps its health from going down. The bar turns turquoise.</summary>
+        public bool Shielded { get; set; }
+        /// <summary>A word or two the bar shows in place of the numbers (BROOD SHIELD, STUNNED). Null shows the numbers.</summary>
+        public string Status { get; set; }
 
         void Awake()
         {

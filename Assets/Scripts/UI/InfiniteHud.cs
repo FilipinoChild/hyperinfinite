@@ -27,7 +27,7 @@ namespace HyperInfinite
         readonly GameObject root;
         readonly RectTransform panel;
         readonly Image fill;
-        readonly Text title, seconds, banner, combo;
+        readonly Text title, seconds, banner, combo, untouchable;
         readonly Image[] edges = new Image[4];
 
         bool wasActive, inset;
@@ -58,6 +58,9 @@ namespace HyperInfinite
             banner.enabled = false;
             combo = UiKit.Label("Combo", cover, Middle, Middle, new Vector2(0f, 90f), new Vector2(1400f, 96f), "HYPER INFINITE!", 64, TextAnchor.MiddleCenter, Palette.Yellow);
             combo.enabled = false;
+            // While HYPER INFINITE lasts, after its big banner: INVULNERABLE, stepping between gold and cyan
+            untouchable = UiKit.Label("Invulnerable", cover, Middle, Middle, new Vector2(0f, 120f), new Vector2(900f, 48f), "INVULNERABLE", 30, TextAnchor.MiddleCenter, Palette.Yellow);
+            untouchable.enabled = false;
             root.SetActive(false);
         }
 
@@ -87,7 +90,7 @@ namespace HyperInfinite
             if (!on && slide <= 0f)
             {
                 root.SetActive(false);
-                banner.enabled = combo.enabled = false;
+                banner.enabled = combo.enabled = untouchable.enabled = false;
                 return;
             }
             var at = new Vector2(Margin - (Width + Margin) * Mathf.Round((1f - slide) * 12f) / 12f, hyperOn ? AboveHyper : Above);
@@ -120,6 +123,9 @@ namespace HyperInfinite
                 combo.color = blink ? Palette.Yellow : Palette.Cyan;
             }
 
+            untouchable.enabled = on && InfiniteBuff.ComboActive && !combo.enabled;
+            if (untouchable.enabled) untouchable.color = Mathf.Repeat(Time.unscaledTime * 3f, 1f) < 0.5f ? Palette.Yellow : Palette.Cyan;
+
             // INFINITE! over the middle as it starts: pops big, settles, blinks white and gold.
             float sinceStart = buff ? now - buff.StartedAt : 99f;
             banner.enabled = on && sinceStart < BannerTime && !combo.enabled;
@@ -137,7 +143,8 @@ namespace HyperInfinite
             else if (flashFrom < 0.36f) glow = 0.16f;
             else glow = Mathf.Repeat(now * (warning ? 4f : 1.5f), 1f) < 0.5f ? 0.1f : 0.06f;
             if (!on) glow = 0f;
-            Color edge = Palette.Yellow;
+            if (InfiniteBuff.ComboActive && glow < 0.14f) glow = 0.14f;   // HYPER INFINITE keeps them bright
+            Color edge = InfiniteBuff.ComboActive && Mathf.Repeat(now * 3f, 1f) >= 0.5f ? Palette.Cyan : Palette.Yellow;
             edge.a = glow;
             for (int i = 0; i < edges.Length; i++) edges[i].color = edge;
 

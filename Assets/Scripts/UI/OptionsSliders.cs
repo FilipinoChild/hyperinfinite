@@ -4,14 +4,15 @@ using UnityEngine.UI;
 namespace HyperInfinite
 {
     /// <summary>
-    /// The options every menu shares, each a slider: MUSIC and SOUND volume, look SENSITIVITY and MAX FPS. The
-    /// pause menu and the title screen's options both show these same four, built here from UiKit's parts.
+    /// The options every menu shares, each a slider: MUSIC and SOUND volume, look SENSITIVITY, MAX FPS and GUN COLOR.
+    /// The pause menu and the title screen's options both show these same five, built here from UiKit's parts.
     ///
     /// Drag a slider, click anywhere along it, or select it and press left and right.
     ///  - Music and Sound move 5% a step, from 0% to 100%.
     ///  - Sensitivity goes from 0% to 100%, a percent a step. 50%, the middle, is the speed the game was tuned
     ///    at; 100% is twice that, and 0% a tenth of it, so the view never stops turning altogether.
     ///  - Max FPS goes from 10 to 250 in tens, and one step past 250 is UNLIMITED: no limit at all.
+    ///  - Gun Color has two steps, BLUE and RED: the colors the shotgun's energy glows in.
     /// Every change applies at once, ticks so you hear the new sound volume, and is kept between sessions
     /// (GameAudio keeps the volumes, GameOptions the rest).
     /// </summary>
@@ -19,16 +20,16 @@ namespace HyperInfinite
     public class OptionsSliders : MonoBehaviour
     {
         /// <summary>How many sliders there are, for a menu laying itself out around them.</summary>
-        public const int Count = 4;
+        public const int Count = 5;
 
         const int VolumeSteps = 20;            // 5% each
         const int SensitivityPercent = 100;    // the slider's top; its middle is the tuned speed
         const int FpsSteps = GameOptions.MaxFpsLimit / GameOptions.FpsStep;   // 25 steps of 10, up to 250...
         const int FpsUnlimited = FpsSteps + 1;                                // ...and one more for no limit
 
-        Slider music, sound, sensitivity, maxFps;
-        Text musicValue, soundValue, sensitivityValue, maxFpsValue;
-        int shownMusic = -1, shownSound = -1, shownSensitivity = -1, shownMaxFps = -1;
+        Slider music, sound, sensitivity, maxFps, gunColor;
+        Text musicValue, soundValue, sensitivityValue, maxFpsValue, gunColorValue;
+        int shownMusic = -1, shownSound = -1, shownSensitivity = -1, shownMaxFps = -1, shownGunColor = -1;
 
         /// <summary>The top slider, for a menu to put its highlight on.</summary>
         public Selectable First => music;
@@ -49,11 +50,14 @@ namespace HyperInfinite
                                                   0, SensitivityPercent, out options.sensitivityValue);
             options.maxFps = UiKit.NewSlider("Max FPS", holder, first + step * 3f, size, "MAX FPS", accent,
                                              GameOptions.MinFps / GameOptions.FpsStep, FpsUnlimited, out options.maxFpsValue);
+            options.gunColor = UiKit.NewSlider("Gun Color", holder, first + step * 4f, size, "GUN COLOR", accent,
+                                               0, 1, out options.gunColorValue);
             options.Refresh();
             options.music.onValueChanged.AddListener(options.OnMusic);
             options.sound.onValueChanged.AddListener(options.OnSound);
             options.sensitivity.onValueChanged.AddListener(options.OnSensitivity);
             options.maxFps.onValueChanged.AddListener(options.OnMaxFps);
+            options.gunColor.onValueChanged.AddListener(options.OnGunColor);
             return options;
         }
 
@@ -70,6 +74,7 @@ namespace HyperInfinite
             sensitivity.SetValueWithoutNotify(PercentOf(GameOptions.LookSensitivity));
             int fps = GameOptions.MaxFps;
             maxFps.SetValueWithoutNotify(fps > 0 ? fps / GameOptions.FpsStep : FpsUnlimited);
+            gunColor.SetValueWithoutNotify((int)GameOptions.GunColor);
             Show();
         }
 
@@ -116,6 +121,12 @@ namespace HyperInfinite
             Changed();
         }
 
+        void OnGunColor(float value)
+        {
+            GameOptions.GunColor = Mathf.RoundToInt(value) == 0 ? GameOptions.GunColors.Blue : GameOptions.GunColors.Red;
+            Changed();
+        }
+
         void Changed()
         {
             Show();
@@ -141,6 +152,12 @@ namespace HyperInfinite
             {
                 shownSensitivity = look;
                 sensitivityValue.text = look + "%";
+            }
+            int gun = Mathf.RoundToInt(gunColor.value);
+            if (gun != shownGunColor)
+            {
+                shownGunColor = gun;
+                gunColorValue.text = gun == 0 ? "BLUE" : "RED";
             }
             if (fps != shownMaxFps)
             {

@@ -10,7 +10,7 @@ namespace HyperInfinite
     /// </summary>
     public static class GameOptions
     {
-        const string SensitivityKey = "HyperInfinite.LookSensitivity", MaxFpsKey = "HyperInfinite.MaxFps";
+        const string SensitivityKey = "HyperInfinite.LookSensitivity", MaxFpsKey = "HyperInfinite.MaxFps", GunKey = "HyperInfinite.GunColor";
 
         /// <summary>The slowest and fastest the look sensitivity can be set.</summary>
         public const float MinSensitivity = 0.1f, MaxSensitivity = 2f;
@@ -23,6 +23,31 @@ namespace HyperInfinite
 
         static float sensitivity = -1f;   // not read yet
         static int maxFps = -1;           // not read yet
+        static int gunColor = -1;         // not read yet
+
+        /// <summary>The Energy Blast shotgun's colors: its energy glows blue (the original) or red, like lava.</summary>
+        public enum GunColors { Blue, Red }
+
+        /// <summary>
+        /// Which colors the shotgun's energy glows in: blue, the original, or red. The glowing panels, the cells,
+        /// the bolts and the muzzle flash all follow it. Set from the GUN COLOR option; kept between sessions.
+        /// </summary>
+        public static GunColors GunColor
+        {
+            get
+            {
+                if (gunColor < 0) gunColor = Mathf.Clamp(PlayerPrefs.GetInt(GunKey, 0), 0, 1);
+                return (GunColors)gunColor;
+            }
+            set
+            {
+                gunColor = (int)value;
+                PlayerPrefs.SetInt(GunKey, gunColor);
+            }
+        }
+
+        /// <summary>True when the shotgun glows red.</summary>
+        public static bool RedGun => GunColor == GunColors.Red;
 
         /// <summary>
         /// Multiplies how fast the view turns, with the mouse and the stick alike: 1 is the speed the game was
