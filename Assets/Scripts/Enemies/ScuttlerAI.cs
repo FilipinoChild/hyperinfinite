@@ -202,6 +202,15 @@ namespace HyperInfinite
         /// Run away from the player at an angle, then regroup.
         void Scatter()
         {
+            // A Scuttler can die before Start assigns its player, including immediately
+            // after being spawned by a boss. Never dereference a missing target.
+            if (!player)
+            {
+                if (!sharedPlayer) sharedPlayer = FindAnyObjectByType<PlayerControls>();
+                if (sharedPlayer) player = sharedPlayer.transform;
+            }
+            if (!player || !agent || !agent.isOnNavMesh) return;
+
             committed = false;           // it has to flank again afterward
             scatterTimer = scatterTime;
             CancelBite();                // a bite it was winding up is off
