@@ -145,8 +145,9 @@ namespace HyperInfinite
             foreach (Transform child in transform)   // warning rings and the like
                 if (!child.GetComponentInChildren<FaceCamera>()) child.gameObject.SetActive(false);
             var sprite = GetComponentInChildren<FaceCamera>();
+            bool warden = GetComponent<CoreWardenAI>();   // her death cry has its own collapse, timed to the end
 
-            Sfx.At(Sound.HiveDeath, middle);
+            Sfx.At(warden ? Sound.WardenDeath : Sound.HiveDeath, middle);
             ScreenShake.Add(0.6f);
             PixelFx.Ring(transform.position, size * 2.5f, Palette.White, 36, 0.3f, 0.3f);
 
@@ -183,7 +184,7 @@ namespace HyperInfinite
             PixelFx.Ring(transform.position, size * 4.5f, Palette.Red, 48, 0.5f, 0.34f);
             PixelFx.Ring(transform.position, size * 3f, Palette.White, 36, 0.35f, 0.26f);
             PixelFx.Flash(middle, Palette.White, size * 2.2f, 0.1f);
-            Sfx.At(Sound.HiveSlam, middle);
+            if (!warden) Sfx.At(Sound.HiveSlam, middle);
             ScreenShake.Add(1f);
             Destroy(gameObject);
         }

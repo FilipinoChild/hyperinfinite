@@ -34,6 +34,11 @@ namespace HyperInfinite
         RainGather, AcidRain,
         // Ambience: the sounds around you in each level
         AmbGust, AmbSilk, AmbChitter, AmbPebbles, AmbDrip, AmbGroan, AmbSkitter, AmbBubble,
+        // The Core Warden
+        WardenWake, WardenEnrage, WardenPhase, WardenSpitAim, WardenSpit, WardenSacs, WardenShieldBlock, WardenShieldBreak,
+        WardenSummon, WardenCharge, WardenShockwave, WardenOverload, WardenDeath,
+        // Gasbags
+        GasbagGurgle, GasbagSwell, GasbagBurst,
     }
 
     /// <summary>How one sound plays.</summary>
@@ -182,6 +187,24 @@ namespace HyperInfinite
             Set(Sound.AmbGroan,        "amb_groan",         0.50f, 0.08f, 1, 3f,     70f,   200);
             Set(Sound.AmbSkitter,      "amb_skitter",       0.40f, 0.15f, 1, 2f,     45f,   200);
             Set(Sound.AmbBubble,       "amb_bubble",        0.40f, 0.12f, 1, 2f,     40f,   200);
+
+            Set(Sound.WardenWake,      "warden_wake",       1.00f, 0f,    1, 1f,     150f,  5);
+            Set(Sound.WardenEnrage,    "warden_enrage",     1.00f, 0f,    1, 1f,     120f,  5);
+            Set(Sound.WardenPhase,     "warden_phase",      1.00f, 0f,    1, 1f,     120f,  5);
+            Set(Sound.WardenSpitAim,   "warden_spit_aim",   0.70f, 0.05f, 1, 0.20f,  60f,   20);
+            Set(Sound.WardenSpit,      "warden_spit",       0.85f, 0.05f, 2, 0.10f,  70f,   20);
+            Set(Sound.WardenSacs,      "warden_sacs",       0.70f, 0.03f, 1, 0.50f,  70f,   25);
+            Set(Sound.WardenShieldBlock, "warden_shield_block", 0.45f, 0.10f, 3, 0.07f, 50f, 60);
+            Set(Sound.WardenShieldBreak, "warden_shield_break", 1.00f, 0.03f, 1, 0.30f, 100f,  8);
+            Set(Sound.WardenSummon,    "warden_summon",     0.90f, 0.04f, 1, 0.50f,  90f,   15);
+            Set(Sound.WardenCharge,    "warden_charge",     0.90f, 0f,    1, 0.50f,  120f,  10);
+            Set(Sound.WardenShockwave, "warden_shockwave",  1.00f, 0.04f, 3, 0.15f,  150f,  6);
+            Set(Sound.WardenOverload,  "warden_overload",   1.00f, 0f,    1, 0.50f,  120f,  6);
+            Set(Sound.WardenDeath,     "warden_death",      1.00f, 0f,    1, 1f,     150f,  3);
+
+            Set(Sound.GasbagGurgle,    "gasbag_gurgle",     0.45f, 0.12f, 3, 0.25f,  22f,   120);
+            Set(Sound.GasbagSwell,     "gasbag_swell",      0.75f, 0.05f, 2, 0.10f,  40f,   20);
+            Set(Sound.GasbagBurst,     "gasbag_burst",      1.00f, 0.06f, 3, 0.05f,  70f,   8);
         }
     }
 }
